@@ -31,8 +31,10 @@
                                     <td>{{ $key + 1 }}</td>
                                     <td>{{ $exam_score->lecture->name ?? '-' }}</td>
                                     <td>
-                                        @if ($exam_score->revision)
-                                            {{ !is_null($exam_score->revision_note) ? $exam_score->revision_note : 'belum ditulis' }}
+                                        @if (filled($exam_score->revision_note))
+                                            {{ $exam_score->revision_note }}
+                                        @elseif ($exam_score->revision)
+                                            belum ditulis
                                         @else
                                             tidak ada revisi
                                         @endif
