@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Dbs\Pages\Dashboard;
+use App\Filament\Resources\ExamApplicationResource;
 use App\Filament\Resources\ExamRegistrationResource;
 use App\Filament\Resources\GuideAllocationResource;
 use App\Filament\Resources\GuideExaminerResource;
@@ -53,6 +54,7 @@ class DbsPanelProvider extends PanelProvider
                 GuideGroupResource::class,
                 SelectionElementResource::class,
                 SelectionElementCommentResource::class,
+                ExamApplicationResource::class,
                 ExamRegistrationResource::class,
                 GuideExaminerResource::class,
                 SetScoringToExaminerResource::class,

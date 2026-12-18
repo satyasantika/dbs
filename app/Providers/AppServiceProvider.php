@@ -18,6 +18,15 @@ class AppServiceProvider extends ServiceProvider
             LogoutResponse::class,
             \App\Http\Responses\Auth\LogoutResponse::class,
         );
+
+        $this->app->bind(
+            \App\Services\Drive\DriveUploader::class,
+            fn () => new \App\Services\Drive\GoogleDriveUploader(
+                config('services.google_drive.key_path'),
+                config('services.google_drive.registrasi_folder_id'),
+                (bool) config('services.google_drive.link_for_anyone'),
+            ),
+        );
     }
 
     /**
@@ -25,6 +34,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Ujian baru (dari Sintesys, Filament, atau impor) otomatis dihubungkan
+        // dengan pendaftaran mahasiswa yang belum terjadwal.
+        \App\Models\ExamRegistration::created(
+            fn (\App\Models\ExamRegistration $registration) => app(\App\Services\Examination\ExamApplicationLinker::class)->link($registration),
+        );
+
         // Redirect Filament's login page to the app's own login page.
         // Registered here (before AdminPanelProvider) so this route takes precedence.
         Route::middleware('web')

@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Resources\ExamApplicationResource;
 use App\Filament\Resources\ExamRegistrationResource;
 use App\Filament\Resources\ExamTypeResource;
 use App\Filament\Resources\GuideExaminerResource;
@@ -56,6 +57,7 @@ class AdminPanelProvider extends PanelProvider
                 UserResource::class,
                 RoleResource::class,
                 ExamTypeResource::class,
+                ExamApplicationResource::class,
                 ExamRegistrationResource::class,
                 GuideExaminerResource::class,
                 SetScoringToExaminerResource::class,
