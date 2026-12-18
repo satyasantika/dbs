@@ -60,10 +60,17 @@ Bentrok bila, pada tanggal dan slot yang sama:
 3. **Dosen berhalangan:** dosen ditempatkan pada slot (atau hari) yang ia tandai
    "tidak menguji".
 
-Pembanding sebuah rencana adalah ujian resmi dan rencana lain. Dosen yang sama
-di dua peran pada satu ujian (mis. pembimbing yang juga penguji) tidak diblokir
-karena bisa sah; ia hanya diberi peringatan "dosen berperan ganda" dan tidak
-dihitung sebagai bentrok dengan dirinya sendiri.
+**Dua tingkat, karena jadwal bisa dipindah.** Jadwal di `exam_registrations`
+berasal dari tarikan Sintesys dan bisa berubah (dipindah atau dibatalkan,
+bahkan dihapus oleh sinkronisasi). Karena itu ia tetap dipakai, tetapi bukan
+dasar utama bentrok:
+
+- **Bentrok utama (merah):** rencana lawan rencana, dan rencana lawan "tidak
+  menguji". Ini data yang dipegang DBS sendiri.
+- **Bentrok dengan ujian tarikan Sintesys (kuning, peringatan):** rencana
+  lawan `exam_registrations`, serta `exam_registrations` lawan dirinya sendiri.
+  Tetap tampil dengan keterangan "dari Sintesys, bisa berubah", tetapi tidak
+  dihitung sebagai merah dan tidak memicu konfirmasi saat menyimpan.
 
 Satu ujian memakai satu slot (sesuai `P_` dan `C_5`). Bentrok dihitung dari
 irisan waktu sebenarnya antara slot dan jam ujian.
@@ -108,7 +115,7 @@ lain) tampil di kolom tambahan "ruang lain", dan tetap ikut bentrok dosen.
   menandai yang berhalangan atau sudah terpakai di slot itu), simpan. Memindah
   atau menghapus rencana dari sel yang sama.
 - Bentrok dihitung ulang setiap perubahan. Rencana yang bentrok tetap bisa
-  disimpan (pengelola bisa sengaja menerimanya), tetapi tetap merah.
+  disimpan (pengelola bisa sengaja menerimanya), tetapi tetap ditandai.
 - Tombol salin atau ekspor daftar rencana pada satu tanggal (nama, NPM, jenis
   ujian, slot, ruang, kode dosen) untuk diinput ke Sintesys.
 - Izin akses mengikuti panel DBS yang ada (`access exam/registration/lists`).
@@ -142,7 +149,8 @@ pola berulang secara manual selama pola mingguan belum ada.
 
 - Pembimbing dihitung dalam bentrok dosen (seperti pemeriksaan di `D_`).
 - Rencana bentrok, termasuk menempatkan dosen yang berhalangan, tetap boleh
-  disimpan; semuanya hanya ditandai merah, dengan konfirmasi sebelum menyimpan.
+  disimpan; bentrok utama ditandai merah dengan konfirmasi sebelum menyimpan,
+  sedangkan bentrok dengan ujian tarikan Sintesys hanya kuning tanpa konfirmasi.
 - Satu ujian = satu slot. Slot dan jumlah ruang di konfigurasi, awalnya mengikuti
   `C_5`.
 - Dosen yang berperan ganda pada satu ujian diberi peringatan, tidak diblokir.
