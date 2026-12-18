@@ -59,7 +59,9 @@ Bentrok bila, pada tanggal dan slot yang sama:
 
 1. **Dosen dobel:** seorang dosen (penguji 1–3 atau pembimbing 1–2) ada di dua
    ujian berbeda, di ruang mana pun. Pembimbing dihitung karena hadir di ujian.
-2. **Ruang dobel:** dua ujian memakai ruang yang sama.
+2. **Ruang dobel:** dua ujian memakai ruang yang sama. Hanya dihitung bila
+   keduanya punya ruang; ujian daring tanpa ruang tidak bentrok ruang, tetapi
+   dosennya tetap diperiksa.
 3. **Dosen berhalangan:** dosen ditempatkan pada slot (atau hari) yang ia tandai
    "tidak menguji".
 
@@ -105,7 +107,9 @@ lain) tampil di kolom tambahan "ruang lain", dan tetap ikut bentrok dosen.
 ### Data baru
 
 - **Rencana jadwal** disimpan sebagai kolom di `exam_applications`:
-  `plan_date`, `plan_slot` (indeks slot), `plan_room`, dan lima kolom dosen
+  `plan_date`, `plan_slot` (indeks slot), `plan_room` (nullable; kosong untuk
+  ujian daring), `plan_online_link`, `plan_online_user` (meeting id),
+  `plan_online_password` (passcode), dan lima kolom dosen
   (`plan_examiner1_id`–`plan_examiner3_id`, `plan_guide1_id`, `plan_guide2_id`,
   semuanya nullable, foreign key ke `users`). Tiap pendaftaran punya satu
   rencana aktif.
@@ -150,14 +154,23 @@ lain) tampil di kolom tambahan "ruang lain", dan tetap ikut bentrok dosen.
   (`users.phone`) dengan teks yang sama dengan pesan yang sudah ada di
   `ExamRegistrationWhatsappLinks` untuk ujian resmi. Teks yang dipakai ujian resmi
   tidak diubah. Untuk rencana, jam ditulis sebagai rentang slot (mis.
-  `07.00 - 08.00`, seperti di tab `jadwal`) dan mode selalu LURING karena rencana
-  tidak menyimpan data daring. Tombol yang sama tetap tersedia di ujian resmi
-  setelah masuk dari Sintesys (daring tetap lewat jalur lama).
+  `07.00 - 08.00`, seperti di tab `jadwal`). Mode mengikuti rencana: LURING bila
+  tautan daring kosong; DARING (dengan tulisan "link ujian di bawah pesan ini")
+  bila terisi, dan pesan ditutup baris `meeting id:`, `passcode:`, `link_zoom:`
+  seperti rumus kolom `INVITE`/`RALAT` di sheet. Tombol yang sama tetap tersedia
+  di ujian resmi setelah masuk dari Sintesys. Tautan jadwal di pesan ralat
+  memakai aturan yang sudah ada (`schedule_link` bila ada, jika tidak tautan
+  bawaan), yang setara dengan `tgl_ujian` di sheet karena isinya sama.
+- **Ujian daring.** Saat menempatkan, pengelola memilih ruang atau "Daring". Bila
+  daring, isi tautan ujian, meeting id, dan passcode (semuanya bisa menyusul;
+  tanpa tautan pesan tetap dianggap LURING, jadi form memperingatkan bila
+  "Daring" dipilih tanpa tautan). Ujian daring tampil di kolom "Daring" pada grid.
 - **Rekap untuk grup dosen.** Aksi "Salin pesan grup dosen" menghasilkan teks
   seperti tab `dsn`, untuk tanggal yang dipilih: judul
   `*Jadwal Menguji pada Hari <Senin (14 Desember 2026)>*`, tautan jadwal, lalu
   per dosen (urut kode dosen) nama bergelar dan satu baris per ujian:
-  `(R<ruang>-<jam mulai>) <NAMA MAHASISWA> (<peran>)` urut jam. Peran: `ketua`
+  `(R<ruang>-<jam mulai>) <NAMA MAHASISWA> (<peran>)` urut jam
+  (ujian tanpa ruang, yaitu daring: `(Daring-<jam mulai>)`). Peran: `ketua`
   bila dosen itu ketua penguji, `P1`/`P2` untuk pembimbing, kosong untuk penguji
   biasa. Di akhir, daftar `@<dua kata nama tanpa gelar>` untuk tiap dosen yang
   tampil. Sumbernya rencana aktif dan ujian tarikan Sintesys pada tanggal itu
@@ -210,7 +223,11 @@ pola berulang secara manual selama pola mingguan belum ada.
 - Nama untuk `@` mention diambil dua kata pertama setelah gelar dibuang
   (gelar di depan seperti `Dr.`/`Dra.` dan semua setelah koma pertama); hasilnya
   cocok dengan daftar di tab `dsn`. Dosen dengan nama satu kata memakai satu kata.
-- Pesan mahasiswa dari rencana selalu LURING; kode dosen memakai `users.initial`.
+- Mode pesan mahasiswa dari rencana mengikuti tautan daring pada rencana (kosong
+  = LURING); kode dosen memakai `users.initial`.
+- Ujian daring tidak wajib ruang dan tidak menimbulkan bentrok ruang.
+- Tab `jadwal` kolom AB (pengingat "Pembukaan Sidang" untuk Sidang Skripsi, pukul
+  07.00 di Gedung C) tidak termasuk: pendaftaran Sidang Skripsi belum ada di DBS.
 - Tanggal "hari ini" memakai zona waktu aplikasi (Asia/Jakarta); hari ini masih
   boleh diajukan, tanggal sebelumnya tidak.
 
