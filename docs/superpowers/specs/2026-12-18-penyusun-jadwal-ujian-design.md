@@ -60,17 +60,22 @@ Bentrok bila, pada tanggal dan slot yang sama:
 3. **Dosen berhalangan:** dosen ditempatkan pada slot (atau hari) yang ia tandai
    "tidak menguji".
 
-**Dua tingkat, karena jadwal bisa dipindah.** Jadwal di `exam_registrations`
-berasal dari tarikan Sintesys dan bisa berubah (dipindah atau dibatalkan,
-bahkan dihapus oleh sinkronisasi). Karena itu ia tetap dipakai, tetapi bukan
-dasar utama bentrok:
+**Tingkat bentrok dengan ujian tarikan Sintesys mengikuti kesegaran data.**
+Jadwal di `exam_registrations` berasal dari tarikan Sintesys dan bisa berubah
+(dipindah, dibatalkan, atau dihapus sinkronisasi). Ia tetap dipakai, tetapi
+bobotnya ditentukan oleh kapan tanggal itu terakhir ditarik:
 
-- **Bentrok utama (merah):** rencana lawan rencana, dan rencana lawan "tidak
-  menguji". Ini data yang dipegang DBS sendiri.
-- **Bentrok dengan ujian tarikan Sintesys (kuning, peringatan):** rencana
-  lawan `exam_registrations`, serta `exam_registrations` lawan dirinya sendiri.
-  Tetap tampil dengan keterangan "dari Sintesys, bisa berubah", tetapi tidak
-  dihitung sebagai merah dan tidak memicu konfirmasi saat menyimpan.
+- **Segar (ditarik dalam 24 jam terakhir, bisa dikonfigurasi):** bentrok dengan
+  ujian Sintesys dihitung merah, sama seperti bentrok rencana.
+- **Usang atau belum pernah ditarik:** bentrok dengan ujian Sintesys kuning
+  (peringatan), dengan keterangan "data Sintesys terakhir ditarik <waktu>" atau
+  "belum pernah ditarik". Tidak memicu konfirmasi wajib saat menyimpan.
+- **Selalu merah:** rencana lawan rencana, dan rencana lawan "tidak menguji".
+  Itu data yang dipegang DBS sendiri.
+
+Kesegaran dicatat per tanggal: setiap penarikan Sintesys yang berhasil (sinkron
+biasa maupun tombol segarkan) mencatat waktu untuk setiap tanggal dalam rentang
+yang ditarik.
 
 Satu ujian memakai satu slot (sesuai `P_` dan `C_5`). Bentrok dihitung dari
 irisan waktu sebenarnya antara slot dan jam ujian.
@@ -101,6 +106,9 @@ lain) tampil di kolom tambahan "ruang lain", dan tetap ikut bentrok dosen.
   (`plan_examiner1_id`–`plan_examiner3_id`, `plan_guide1_id`, `plan_guide2_id`,
   semuanya nullable, foreign key ke `users`). Tiap pendaftaran punya satu
   rencana aktif.
+- **Catatan kesegaran tarikan Sintesys:** per tanggal, waktu penarikan berhasil
+  terakhir (tabel kecil, mis. `sintesys_sync_dates`: `date`, `synced_at`).
+  Diisi oleh importer yang sudah ada dan oleh tombol segarkan.
 - **`examiner_unavailabilities`:** `user_id` (dosen), `date`, `slot_from`,
   `slot_to` (kosong berarti sehari penuh), `note` (opsional), timestamps.
   Dosen hanya mengelola miliknya sendiri.
@@ -117,7 +125,19 @@ lain) tampil di kolom tambahan "ruang lain", dan tetap ikut bentrok dosen.
 - Bentrok dihitung ulang setiap perubahan. Rencana yang bentrok tetap bisa
   disimpan (pengelola bisa sengaja menerimanya), tetapi tetap ditandai.
 - Tombol salin atau ekspor daftar rencana pada satu tanggal (nama, NPM, jenis
-  ujian, slot, ruang, kode dosen) untuk diinput ke Sintesys.
+  ujian, slot, ruang, kode dosen) untuk diinput ke Sintesys. Sebelum itu, semua
+  bentrok dan peringatan pada tanggal tersebut dicetak di atas daftar, beserta
+  status kesegaran data Sintesys.
+- **Tombol "Segarkan dari Sintesys"** untuk tanggal yang sedang dilihat. Memakai
+  langkah pratinjau importer yang hanya membaca dan tidak menyimpan, lalu
+  memperbarui grid dan mencatat tanggal itu sebagai segar. Ujian lokal pada
+  tanggal itu yang tidak lagi ada di Sintesys ditandai "sudah dipindah di
+  Sintesys"; penghapusannya tetap oleh sinkronisasi biasa.
+- **Ringkasan saat menyimpan:** dialog simpan menyebut tiap bentrok dalam satu
+  baris (mis. "SAT juga menguji 07.00 di Ruang 2, dari Sintesys"), termasuk yang
+  kuning, supaya tidak terlewat meski tidak ada konfirmasi wajib.
+- Bagian atas halaman menampilkan kesegaran data Sintesys untuk tanggal yang
+  dipilih.
 - Izin akses mengikuti panel DBS yang ada (`access exam/registration/lists`).
 
 ### Siklus rencana
@@ -149,8 +169,8 @@ pola berulang secara manual selama pola mingguan belum ada.
 
 - Pembimbing dihitung dalam bentrok dosen (seperti pemeriksaan di `D_`).
 - Rencana bentrok, termasuk menempatkan dosen yang berhalangan, tetap boleh
-  disimpan; bentrok utama ditandai merah dengan konfirmasi sebelum menyimpan,
-  sedangkan bentrok dengan ujian tarikan Sintesys hanya kuning tanpa konfirmasi.
+  disimpan; bentrok merah memicu konfirmasi sebelum menyimpan, bentrok kuning
+  tidak. Ambang segar 24 jam, dikonfigurasi di `config/`.
 - Satu ujian = satu slot. Slot dan jumlah ruang di konfigurasi, awalnya mengikuti
   `C_5`.
 - Dosen yang berperan ganda pada satu ujian diberi peringatan, tidak diblokir.
