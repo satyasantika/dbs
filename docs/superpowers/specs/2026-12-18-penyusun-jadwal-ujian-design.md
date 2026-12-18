@@ -30,6 +30,9 @@ lewat sinkronisasi yang sudah ada.
   panel dosen.
 - Rencana yang sudah ditempatkan bisa disalin atau diekspor untuk membantu
   menginput ke Sintesys.
+- Pesan WhatsApp dari jadwal: pesan undangan dan ralat per mahasiswa (seperti
+  kolom `INVITE` dan `RALAT` di tab `jadwal`), dan pesan rekap untuk grup WA dosen
+  (seperti tab `dsn`), tersedia langsung dari halaman penyusun.
 
 ## Bukan sasaran
 
@@ -140,6 +143,26 @@ lain) tampil di kolom tambahan "ruang lain", dan tetap ikut bentrok dosen.
   dipilih.
 - Izin akses mengikuti panel DBS yang ada (`access exam/registration/lists`).
 
+### Pesan WhatsApp
+
+- **Per mahasiswa (undangan dan ralat).** Tiap baris rencana di halaman punya
+  tombol "Undangan" dan "Ralat" yang membuka WhatsApp ke nomor mahasiswa
+  (`users.phone`) dengan teks yang sama dengan pesan yang sudah ada di
+  `ExamRegistrationWhatsappLinks` untuk ujian resmi. Teks yang dipakai ujian resmi
+  tidak diubah. Untuk rencana, jam ditulis sebagai rentang slot (mis.
+  `07.00 - 08.00`, seperti di tab `jadwal`) dan mode selalu LURING karena rencana
+  tidak menyimpan data daring. Tombol yang sama tetap tersedia di ujian resmi
+  setelah masuk dari Sintesys (daring tetap lewat jalur lama).
+- **Rekap untuk grup dosen.** Aksi "Salin pesan grup dosen" menghasilkan teks
+  seperti tab `dsn`, untuk tanggal yang dipilih: judul
+  `*Jadwal Menguji pada Hari <Senin (14 Desember 2026)>*`, tautan jadwal, lalu
+  per dosen (urut kode dosen) nama bergelar dan satu baris per ujian:
+  `(R<ruang>-<jam mulai>) <NAMA MAHASISWA> (<peran>)` urut jam. Peran: `ketua`
+  bila dosen itu ketua penguji, `P1`/`P2` untuk pembimbing, kosong untuk penguji
+  biasa. Di akhir, daftar `@<dua kata nama tanpa gelar>` untuk tiap dosen yang
+  tampil. Sumbernya rencana aktif dan ujian tarikan Sintesys pada tanggal itu
+  (tanpa yang ditandai "sudah dipindah di Sintesys"), tanpa duplikat.
+
 ### Siklus rencana
 
 - Saat ujian resmi dibuat dan `ExamApplicationLinker` menghubungkannya, rencana
@@ -182,6 +205,12 @@ pola berulang secara manual selama pola mingguan belum ada.
   `manage exam unavailability` (dosen, untuk miliknya). DBS mengelola semua
   pengajuan lewat izin pertama. Seeder delta idempoten seperti
   `ExamRegistrationPermissionDeltaSeeder`.
+- Ketua penguji pada rencana adalah penguji 1 (sama dengan default importer
+  Sintesys dan kolom `ketua` di `P_`/`jadwal`), jadi tidak ada kolom ketua baru.
+- Nama untuk `@` mention diambil dua kata pertama setelah gelar dibuang
+  (gelar di depan seperti `Dr.`/`Dra.` dan semua setelah koma pertama); hasilnya
+  cocok dengan daftar di tab `dsn`. Dosen dengan nama satu kata memakai satu kata.
+- Pesan mahasiswa dari rencana selalu LURING; kode dosen memakai `users.initial`.
 - Tanggal "hari ini" memakai zona waktu aplikasi (Asia/Jakarta); hari ini masih
   boleh diajukan, tanggal sebelumnya tidak.
 

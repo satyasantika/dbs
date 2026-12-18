@@ -21,6 +21,7 @@
 - Rencana aktif = `plan_date` terisi dan `exam_registration_id` null. Pendaftaran yang sudah terhubung tidak bisa ditempatkan ulang. Kolom rencana tidak dihapus setelah terhubung.
 - Izin baru: `access exam/schedule-planner` (DBS dan admin), `manage exam unavailability` (dosen). Lewat seeder delta idempoten, bukan `PermissionSeeder` yang tak aman diulang.
 - Tanggal "hari ini" zona waktu aplikasi (Asia/Jakarta); hari ini boleh diajukan, sebelumnya tidak.
+- Ketua penguji pada rencana = `plan_examiner1_id`. Pesan mahasiswa dari rencana: LURING, jam = label slot. Teks pesan ujian resmi (`ExamRegistrationWhatsappLinks`) tidak boleh berubah.
 - Tidak ada notifikasi ke dosen. Pola mingguan di luar lingkup.
 - Tes butuh ekstensi PHP `mbstring` (pasang `php8.3-mbstring`); tanpa itu `php artisan test` tidak jalan.
 
@@ -31,6 +32,9 @@
 - Dosen yang sama sebagai pembimbing dan penguji pada satu ujian: peringatan, bukan bentrok dengan dirinya sendiri. (Task 4)
 - Ujian lokal yang sudah tidak ada di Sintesys setelah "Segarkan": ditandai "sudah dipindah", dikeluarkan dari bentrok, tidak dihapus. (Task 6)
 - Pendaftaran yang sudah terhubung ke ujian resmi: rencananya tidak dihitung dua kali dan tak bisa ditempatkan ulang. (Task 5)
+- Teks undangan/ralat ujian resmi tidak berubah sedikit pun setelah refactor. (Task 10)
+- Mahasiswa tanpa nomor telepon: tombol WhatsApp tidak error, hanya tidak tersedia. (Task 10)
+- Dosen tanpa `initial` atau bernama satu kata: rekap grup tetap tersusun. (Task 10)
 
 ---
 
@@ -50,6 +54,8 @@
 | `app/Services/Examination/ExamPlanExport.php` | teks ekspor satu tanggal |
 | `app/Filament/Resources/ExaminerUnavailabilityResource.php` (+ Pages) | pengajuan "tidak menguji" (dosen/DBS/admin) |
 | `app/Filament/Dbs/Pages/SchedulePlanner.php` + view | halaman penyusun |
+| `app/Support/ExamWhatsappMessageData.php`, `app/Support/ExamRegistrationWhatsappLinks.php` | data pesan netral; teks undangan/ralat dipakai ujian resmi dan rencana |
+| `app/Services/Examination/LecturerExamAnnouncement.php` | rekap grup dosen (tab `dsn`) |
 | `database/seeders/ExamSchedulePermissionDeltaSeeder.php` | izin baru |
 
 ---
@@ -233,7 +239,7 @@
 
 **Interfaces:**
 - Consumes: `ExamScheduleBoardBuilder::build`.
-- Produces: `ExamPlanExport::text(string $date): string` — pertama blok status (satu baris kesegaran Sintesys, lalu satu baris per bentrok/peringatan pada tanggal itu, atau `Tidak ada bentrok.`), baris kosong, lalu satu baris per rencana aktif urut slot lalu ruang, kolom dipisah tab: nama, NPM, jenis ujian, slot (label), ruang, kode dosen `examiner1`…`guide2` (pakai `User::username` bila kode 3 huruf tidak tersedia; ikuti pemakaian di `ExaminerSlotSelectOptions`). Halaman menampilkan teks itu di modal dengan tombol salin.
+- Produces: `ExamPlanExport::text(string $date): string` — pertama blok status (satu baris kesegaran Sintesys, lalu satu baris per bentrok/peringatan pada tanggal itu, atau `Tidak ada bentrok.`), baris kosong, lalu satu baris per rencana aktif urut slot lalu ruang, kolom dipisah tab: nama, NPM, jenis ujian, slot (label), ruang, kode dosen `examiner1`…`guide2` (`users.initial`; kosong bila dosen tak punya `initial`). Halaman menampilkan teks itu di modal dengan tombol salin.
 
 - [ ] **Step 1: Tes gagal**: dua rencana pada tanggal itu muncul urut slot; rencana tanggal lain dan yang sudah terhubung tidak muncul; bila ada bentrok, barisnya tampil sebelum daftar; tanpa bentrok tertulis `Tidak ada bentrok.`; status kesegaran muncul (`belum pernah ditarik` bila tak tercatat).
 - [ ] **Step 2: Jalankan** → FAIL.
@@ -243,7 +249,30 @@
 
 ---
 
-### Task 10: Verifikasi akhir
+### Task 10: Pesan WhatsApp (mahasiswa dan grup dosen)
+
+**Files:**
+- Create: `app/Support/ExamWhatsappMessageData.php`, `app/Services/Examination/LecturerExamAnnouncement.php`
+- Modify: `app/Support/ExamRegistrationWhatsappLinks.php`, `app/Filament/Dbs/Pages/SchedulePlanner.php` + view
+- Test: `tests/Feature/ExamWhatsappMessageTest.php`, `tests/Feature/LecturerExamAnnouncementTest.php`; tambah ke `SchedulePlannerPageTest.php`
+
+**Interfaces:**
+- Produces:
+  - `ExamWhatsappMessageData` (readonly): `string $studentName`, `string $examTypeName`, `?Carbon $date`, `string $timeLabel`, `bool $online`, `?string $phone`, `?string $scheduleLink`, `?string $onlineLink`, `?string $onlineUser`, `?string $onlinePassword`; `static fromRegistration(ExamRegistration): self` (jam `H:i` seperti sekarang) dan `static fromPlan(ExamApplication): self` (jam = `ExamSlots::label(plan_slot)`, `online` false).
+  - `ExamRegistrationWhatsappLinks`: tambah `inviteMessageFor(ExamWhatsappMessageData): string`, `ralatMessageFor(ExamWhatsappMessageData): string`, `inviteUrlFor(ExamWhatsappMessageData): ?string`, `ralatUrlFor(ExamWhatsappMessageData): ?string`; `inviteMessage/ralatMessage/inviteUrl/ralatUrl(ExamRegistration)` yang lama tetap ada dan mendelegasikan lewat `fromRegistration` dengan keluaran identik byte demi byte.
+  - `LecturerExamAnnouncement::text(string $date): string`, format dan sumber seperti bagian "Rekap untuk grup dosen" di spesifikasi.
+
+- [ ] **Step 1: Tes gagal** `ExamWhatsappMessageTest`: pesan undangan dan ralat untuk `ExamRegistration` (LURING, dan DARING dengan `online_link`) sama persis dengan keluaran sebelum refactor (simpan string emas dari keluaran saat ini); `fromPlan` menghasilkan pesan yang memuat `pukul *07.00 - 08.00 WIB*` dan `*LURING*`; `inviteUrlFor` memberi `https://api.whatsapp.com/send/?phone=62…` dan `null` bila nomor kosong.
+- [ ] **Step 2: Tes gagal** `LecturerExamAnnouncementTest`: dengan dua ujian pada `2026-12-14` (satu rencana, satu Sintesys) keluarannya memuat judul `*Jadwal Menguji pada Hari Senin (14 Desember 2026)*`, blok dosen urut `initial`, baris `(R1-07.00) ALIFA NUR RENITA (ketua)` untuk penguji 1, `(P1)`/`(P2)` untuk pembimbing, tanpa tanda untuk penguji biasa, baris urut jam; entri `movedInSintesys` dan rencana yang sudah terhubung tidak muncul; dosen tanpa ujian tidak muncul; daftar `@` memakai dua kata tanpa gelar (`Dr. Hetty Patmawati, S.Pd., M.Pd` → `@Hetty Patmawati`, `Dr. Sri Tirto Madawistama, S.Pd., M.Pd.` → `@Sri Tirto`); tanggal tanpa ujian menghasilkan pesan "Tidak ada jadwal menguji" tanpa daftar.
+- [ ] **Step 3: Tes halaman**: tiap rencana di `SchedulePlanner` punya URL undangan dan ralat (null bila mahasiswa tanpa nomor); aksi "Salin pesan grup dosen" mengembalikan teks `LecturerExamAnnouncement::text($this->date)`.
+- [ ] **Step 4: Jalankan** `--filter=ExamWhatsappMessageTest|LecturerExamAnnouncementTest|SchedulePlannerPageTest` → FAIL.
+- [ ] **Step 5: Implementasi**: pindahkan isi teks ke metode `...For(data)` tanpa mengubah satu karakter pun; metode lama membungkusnya. Pengumuman dosen memakai `ExamScheduleBoardBuilder::build` sebagai sumber. Halaman: tombol "Undangan" dan "Ralat" per baris rencana, dan modal "Pesan grup dosen" dengan tombol salin.
+- [ ] **Step 6: Jalankan** `--filter=Whatsapp|Announcement|SchedulePlanner|ExamRegistration` → PASS.
+- [ ] **Step 7: Commit** `feat(jadwal): pesan WhatsApp mahasiswa dan rekap grup dosen dari jadwal`.
+
+---
+
+### Task 11: Verifikasi akhir
 
 - [ ] **Step 1:** Jalankan seluruh suite: `php artisan test`. Harus PASS tanpa regresi (khususnya `Sintesys*` dan `ExamRegistration*`).
 - [ ] **Step 2:** Jalankan `php artisan migrate --pretend` dan pastikan tiga migrasi baru valid; catat untuk rilis: `migrate` lalu `db:seed --class=ExamSchedulePermissionDeltaSeeder`.
@@ -253,6 +282,6 @@
 
 ## Self-Review
 
-- **Cakupan spesifikasi:** slot/ruang di konfigurasi (T1); kolom rencana, pengajuan, kesegaran, izin (T2); catatan kesegaran dan hook importer (T3); aturan bentrok dua tingkat, jam di luar slot, ruang lain, peran ganda (T4); siklus rencana dan pendaftaran terhubung (T5); tombol segarkan dan "sudah dipindah" (T6); pengajuan dosen dan pengelolaan DBS (T7); halaman, dialog simpan, konfirmasi merah, status kesegaran (T8); ekspor dengan ringkasan (T9). Tidak ada celah.
+- **Cakupan spesifikasi:** slot/ruang di konfigurasi (T1); kolom rencana, pengajuan, kesegaran, izin (T2); catatan kesegaran dan hook importer (T3); aturan bentrok dua tingkat, jam di luar slot, ruang lain, peran ganda (T4); siklus rencana dan pendaftaran terhubung (T5); tombol segarkan dan "sudah dipindah" (T6); pengajuan dosen dan pengelolaan DBS (T7); halaman, dialog simpan, konfirmasi merah, status kesegaran (T8); ekspor dengan ringkasan (T9); pesan WhatsApp mahasiswa dan rekap grup dosen (T10). Tidak ada celah.
 - **Konsistensi tipe:** `ScheduleEntry`, `ScheduleConflict`, `detect(...)`, `build(...)`, `conflictsFor(...)`, `place(...)`, dan `refresh(...)` dipakai dengan tanda tangan yang sama di Task 4–9.
 - **Proporsi:** rencana berisi tanda tangan, nilai spesifikasi, dan nama tes; badan fungsi diserahkan ke implementer.
