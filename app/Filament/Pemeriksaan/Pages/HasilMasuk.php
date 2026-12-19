@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Filament\Pemeriksaan\Pages;
+
+use App\Enums\ThesisCheckKind;
+use App\Enums\ThesisCheckStatus;
+use App\Filament\Pemeriksaan\Resources\ThesisCheckResource;
+use App\Models\ThesisCheck;
+use App\Services\Thesis\ThesisCheckReviewer;
+use App\Support\ThesisCheck\PublicationNote;
+use App\Support\ThesisCheck\ThesisCheckCatalog;
+use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Tables;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Validation\ValidationException;
+
+class HasilMasuk extends Page implements HasTable
+{
+    use InteractsWithTable;
+
+    protected static ?string $navigationIcon = 'heroicon-o-inbox-arrow-down';
+
+    protected static ?string $navigationGroup = 'Ketua DBS';
+
+    protected static ?string $navigationLabel = 'Hasil Masuk';
+
+    protected static ?string $title = 'Hasil Masuk';
+
+    protected static ?string $slug = 'hasil-masuk';
+
+    protected static ?int $navigationSort = 3;
+
+    protected static string $view = 'filament.pemeriksaan.pages.hasil-masuk';
+
+    public static function canAccess(): bool
+    {
+        return auth()->user()?->can('view all thesis checks') ?? false;
+    }
+
+    protected function canAssign(): bool
+    {
+        return auth()->user()?->can('assign thesis checks') ?? false;
+    }
+
+    public static function summary(ThesisCheck $check): string
+    {
+        if ($check->kind === ThesisCheckKind::Publication) {
+            return PublicationNote::from($check->latestRound?->meta ?? []);
+        }
+
+        $parts = [];
+        foreach ($check->effectivePercentages() as $chapter => $percent) {
+            $parts[] = 'Bab '.self::roman($chapter).' '.self::number($percent).'% (≤'.ThesisCheckCatalog::threshold($chapter).'%)';
+        }
+
+        return implode(', ', $parts) ?: '-';
+    }
+
+    private static function roman(int $n): string
+    {
+        return [1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV', 5 => 'V'][$n] ?? (string) $n;
+    }
+
+    private static function number(float $value): string
+    {
+        return rtrim(rtrim(number_format($value, 2, ',', ''), '0'), ',');
+    }
+
+    public function table(Table $table): Table
+    {
+        return $table
+            ->query(fn (): Builder => ThesisCheck::query()
+                ->with(['student', 'assignee', 'latestRound'])
+                ->withMax('rounds', 'decided_at')
+                ->where('status', ThesisCheckStatus::Met->value)
+                ->orderBy('rounds_max_decided_at')->orderBy('id'))
+            ->columns([
+                Tables\Columns\TextColumn::make('student.name')->label('Mahasiswa')->weight('bold')->searchable(),
+                Tables\Columns\TextColumn::make('student.username')->label('NPM')->searchable(),
+                Tables\Columns\TextColumn::make('kind')->label('Jenis')->badge()
+                    ->formatStateUsing(fn (ThesisCheckKind $state): string => $state->label()),
+                Tables\Columns\TextColumn::make('assignee.name')->label('Petugas')->toggleable(),
+                Tables\Columns\TextColumn::make('summary')->label('Ringkasan')->wrap()
+                    ->state(fn (ThesisCheck $r): string => self::summary($r)),
+            ])
+            ->actions([
+                Tables\Actions\Action::make('open')->label('Buka')->icon('heroicon-o-eye')
+                    ->url(fn (ThesisCheck $record): string => ThesisCheckResource::getUrl('view', ['record' => $record])),
+                Tables\Actions\Action::make('returnToMember')->label('Kembalikan ke anggota')->icon('heroicon-o-arrow-uturn-left')
+                    ->color('warning')
+                    ->visible(fn (): bool => $this->canAssign())
+                    ->modalHeading('Kembalikan ke anggota')
+                    ->form([Textarea::make('note')->label('Catatan')->required()->rows(3)])
+                    ->action(function (ThesisCheck $record, array $data): void {
+                        try {
+                            app(ThesisCheckReviewer::class)->returnToMember($record, auth()->user(), (string) $data['note']);
+                            Notification::make()->success()->title('Dikembalikan ke anggota.')->send();
+                        } catch (ValidationException $e) {
+                            Notification::make()->danger()->title('Gagal mengembalikan')
+                                ->body(collect($e->errors())->flatten()->implode(' '))->send();
+                        }
+                    }),
+            ])
+            ->emptyStateHeading('Belum ada hasil masuk');
+    }
+}
