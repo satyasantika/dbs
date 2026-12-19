@@ -31,7 +31,7 @@ class PemeriksaanWelcomeWidget extends Widget
         if ($user->can('work thesis checks')) {
             $counts['Tugas saya yang aktif'] = ThesisCheck::query()
                 ->where('assignee_id', $user->id)
-                ->whereIn('status', [ThesisCheckStatus::Submitted, ThesisCheckStatus::InReview])
+                ->whereIn('status', ThesisCheckStatus::memberWork())
                 ->count();
         }
 

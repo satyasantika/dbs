@@ -6,6 +6,7 @@ use App\Enums\ThesisCheckKind;
 use App\Enums\ThesisCheckStatus;
 use App\Models\ThesisCheck;
 use App\Models\ThesisCheckEvent;
+use App\Models\ThesisCheckRound;
 use App\Models\User;
 use App\Services\Thesis\ThesisCheckPerformanceReport;
 use Carbon\Carbon;
@@ -82,7 +83,7 @@ class ThesisCheckPerformanceReportTest extends TestCase
 
         $row = $this->row($this->report->forPeriod(...$this->period()), $m);
 
-        $this->assertSame(3, $row['active']);
+        $this->assertSame(2, $row['active']); // perlu_revisi menunggu mahasiswa, bukan pekerjaan aktif
         $this->assertSame(2, $row['finished']);
     }
 
@@ -120,6 +121,58 @@ class ThesisCheckPerformanceReportTest extends TestCase
         $row = $this->row($this->report->forPeriod(Carbon::parse('2026-12-01'), Carbon::parse('2026-12-31')), $m);
 
         $this->assertSame(1, $row['overdue']);
+    }
+
+    public function test_needs_revision_check_is_not_overdue(): void
+    {
+        Carbon::setTestNow('2026-12-15 12:00:00');
+        $m = $this->member();
+        $this->check($m, ThesisCheckStatus::NeedsRevision, '2026-12-01 12:00:00');
+
+        $row = $this->row($this->report->forPeriod(Carbon::parse('2026-12-01'), Carbon::parse('2026-12-31')), $m);
+
+        $this->assertSame(0, $row['overdue']);
+        $this->assertSame(0, $row['active']);
+    }
+
+    public function test_resubmitted_round_restarts_the_overdue_clock(): void
+    {
+        Carbon::setTestNow('2026-12-15 12:00:00');
+        $m = $this->member();
+        $c = $this->check($m, ThesisCheckStatus::Submitted, '2026-12-01 12:00:00');
+        $round = ThesisCheckRound::create(['thesis_check_id' => $c->id, 'round' => 2, 'files' => []]);
+        $round->forceFill(['created_at' => '2026-12-14 09:00:00'])->save();
+
+        $row = $this->row($this->report->forPeriod(Carbon::parse('2026-12-01'), Carbon::parse('2026-12-31')), $m);
+
+        $this->assertSame(0, $row['overdue']);
+        $this->assertSame(1, $row['active']);
+    }
+
+    public function test_submitted_check_assigned_long_ago_is_overdue(): void
+    {
+        Carbon::setTestNow('2026-12-15 12:00:00');
+        $m = $this->member();
+        $this->check($m, ThesisCheckStatus::Submitted, '2026-12-01 12:00:00');
+
+        $row = $this->row($this->report->forPeriod(Carbon::parse('2026-12-01'), Carbon::parse('2026-12-31')), $m);
+
+        $this->assertSame(1, $row['overdue']);
+    }
+
+    public function test_avg_hours_for_round_two_starts_at_round_submission(): void
+    {
+        $m = $this->member();
+        $c = $this->check($m);
+        $round = ThesisCheckRound::create(['thesis_check_id' => $c->id, 'round' => 2, 'files' => []]);
+        $round->forceFill(['created_at' => '2026-12-10 08:00:00'])->save();
+        $this->event($c, null, 'assigned', '2026-12-01 08:00:00');
+        $e = $this->event($c, $m, 'met_declared', '2026-12-10 11:00:00');
+        $e->forceFill(['round_id' => $round->id])->save();
+
+        $row = $this->row($this->report->forPeriod(...$this->period()), $m);
+
+        $this->assertSame(3.0, $row['avg_hours']);
     }
 
     public function test_revision_rate_null_when_no_decisions(): void
@@ -176,7 +229,8 @@ class ThesisCheckPerformanceReportTest extends TestCase
     {
         $m = $this->member();
         $late = $this->check($m, ThesisCheckStatus::InReview, '2026-12-10 10:00:00');
-        $early = $this->check($m, ThesisCheckStatus::NeedsRevision, '2026-12-08 10:00:00');
+        $early = $this->check($m, ThesisCheckStatus::Submitted, '2026-12-08 10:00:00');
+        $this->check($m, ThesisCheckStatus::NeedsRevision, '2026-12-05 10:00:00');
         $this->check($m, ThesisCheckStatus::Met, '2026-12-01 10:00:00');
         $this->check($this->member('Lain'), ThesisCheckStatus::InReview, '2026-12-02 10:00:00');
 

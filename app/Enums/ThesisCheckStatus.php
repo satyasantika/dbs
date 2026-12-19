@@ -10,6 +10,12 @@ enum ThesisCheckStatus: string
     case Met = 'memenuhi';
     case LetterIssued = 'surat_terbit';
 
+    /** Status ketika bola ada pada anggota DBS (pekerjaan aktif anggota); selain itu menunggu mahasiswa/ketua. */
+    public static function memberWork(): array
+    {
+        return [self::Submitted, self::InReview];
+    }
+
     public function label(): string
     {
         return match ($this) {

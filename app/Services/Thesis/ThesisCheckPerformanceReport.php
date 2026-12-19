@@ -5,6 +5,7 @@ namespace App\Services\Thesis;
 use App\Enums\ThesisCheckStatus;
 use App\Models\ThesisCheck;
 use App\Models\ThesisCheckEvent;
+use App\Models\ThesisCheckRound;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -24,7 +25,7 @@ class ThesisCheckPerformanceReport
         $members = User::role('anggota dbs')->orderBy('name')->get();
         $ids = $members->pluck('id');
 
-        $active = ThesisCheck::whereIn('assignee_id', $ids)
+        $active = ThesisCheck::with('latestRound')->whereIn('assignee_id', $ids)
             ->whereIn('status', $this->activeStatuses())
             ->get()
             ->groupBy('assignee_id');
@@ -34,6 +35,8 @@ class ThesisCheckPerformanceReport
             ->whereBetween('created_at', [$from, $to])
             ->get();
 
+        $rounds = ThesisCheckRound::whereIn('id', $decisions->pluck('round_id')->filter()->unique())->get()->keyBy('id');
+
         $starts = ThesisCheckEvent::whereIn('thesis_check_id', $decisions->pluck('thesis_check_id')->unique())
             ->whereIn('type', ['assigned', 'reassigned'])
             ->orderBy('created_at')
@@ -42,7 +45,7 @@ class ThesisCheckPerformanceReport
 
         $byMember = $decisions->groupBy('actor_id');
 
-        return $members->map(function (User $member) use ($active, $byMember, $starts) {
+        return $members->map(function (User $member) use ($active, $byMember, $starts, $rounds) {
             $mine = $active->get($member->id, collect());
             $events = $byMember->get($member->id, collect());
 
@@ -50,7 +53,7 @@ class ThesisCheckPerformanceReport
                 'member' => $member,
                 'active' => $mine->count(),
                 'finished' => $events->count(),
-                'avg_hours' => $this->averageHours($events, $starts),
+                'avg_hours' => $this->averageHours($events, $starts, $rounds),
                 'overdue' => $mine->filter(fn (ThesisCheck $c) => $this->isOverdue($c))->count(),
                 'revision_rate' => $events->isEmpty()
                     ? null
@@ -73,14 +76,11 @@ class ThesisCheckPerformanceReport
     /** @return list<string> */
     private function activeStatuses(): array
     {
-        return [
-            ThesisCheckStatus::Submitted->value,
-            ThesisCheckStatus::InReview->value,
-            ThesisCheckStatus::NeedsRevision->value,
-        ];
+        return array_map(fn (ThesisCheckStatus $s) => $s->value, ThesisCheckStatus::memberWork());
     }
 
-    private function averageHours(Collection $events, Collection $starts): ?float
+    /** Lama dihitung sejak giliran anggota: penugasan atau pengajuan ronde itu, mana yang lebih akhir. */
+    private function averageHours(Collection $events, Collection $starts, Collection $rounds): ?float
     {
         $hours = [];
         foreach ($events as $event) {
@@ -88,7 +88,12 @@ class ThesisCheckPerformanceReport
                 ->filter(fn ($s) => $s->created_at->lte($event->created_at))
                 ->last();
             if ($start) {
-                $hours[] = $start->created_at->diffInSeconds($event->created_at, true) / 3600;
+                $from = $start->created_at;
+                $roundStart = $rounds->get($event->round_id)?->created_at;
+                if ($roundStart !== null && $roundStart->gt($from) && $roundStart->lte($event->created_at)) {
+                    $from = $roundStart;
+                }
+                $hours[] = $from->diffInSeconds($event->created_at, true) / 3600;
             }
         }
 
@@ -96,7 +101,8 @@ class ThesisCheckPerformanceReport
     }
 
     /**
-     * Hari kerja (Senin–Jumat) sejak tanggal penugasan, tidak menghitung hari penugasan itu sendiri
+     * Hari kerja (Senin–Jumat) sejak giliran anggota dimulai (penugasan atau pengajuan ulang terakhir,
+     * mana yang lebih akhir), tidak menghitung hari mulai itu sendiri
      * tetapi menghitung hari ini. Tepat sebesar batas (mis. 3 hari kerja) belum terlambat.
      */
     private function isOverdue(ThesisCheck $check): bool
@@ -105,7 +111,13 @@ class ThesisCheckPerformanceReport
             return false;
         }
 
-        $day = $check->assigned_at->copy()->startOfDay();
+        $since = $check->assigned_at;
+        $submittedAt = $check->latestRound?->created_at;
+        if ($submittedAt !== null && $submittedAt->gt($since)) {
+            $since = $submittedAt;
+        }
+
+        $day = $since->copy()->startOfDay();
         $today = now()->startOfDay();
         $elapsed = 0;
         while ($day->lt($today)) {

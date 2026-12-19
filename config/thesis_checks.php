@@ -7,7 +7,7 @@ return [
     // Batas ukuran satu berkas unggahan (KB); jangan melebihi batas unggah sementara Livewire (12288 KB).
     'max_file_kb' => 10240,
 
-    // Lewat berapa hari sejak diajukan, pemeriksaan dianggap terlambat.
+    // Lewat berapa hari kerja sejak giliran anggota (penugasan atau pengajuan ulang), pemeriksaan dianggap terlambat.
     'overdue_days' => 3,
 
     // Ambang similaritas maksimum per bab (persen).
