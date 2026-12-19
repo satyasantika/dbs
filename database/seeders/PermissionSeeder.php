@@ -303,5 +303,6 @@ class PermissionSeeder extends Seeder
         Permission::create(['name' => 'finalize nuir guide'])->assignRole('manajer nuir');
         Permission::create(['name' => 'ratify selection stage'])->assignRole('manajer nuir');
         Permission::where('name', 'read nuir submission')->first()?->assignRole(['manajer nuir', 'validator nuir']);
+        $this->call(ThesisCheckPermissionDeltaSeeder::class);
     }
 }
