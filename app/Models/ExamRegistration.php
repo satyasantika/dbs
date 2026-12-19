@@ -15,6 +15,14 @@ class ExamRegistration extends Model
     use HasFactory;
     protected $guarded = ['id'];
 
+    /**
+     * Id pendaftaran (exam_applications) yang terhubung saat ujian ini dihapus;
+     * diisi pada event `deleting` karena FK nullOnDelete mengosongkannya di DB.
+     *
+     * @var array<int, int>
+     */
+    public array $releasedApplicationIds = [];
+
     protected $casts = [
         'exam_date'         => 'date',
         'pass_exam'         => 'boolean',

@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
  */
 class ExamPlanService
 {
-    private const PLAN_COLUMNS = [
+    public const PLAN_COLUMNS = [
         'plan_date', 'plan_slot', 'plan_room',
         'plan_online_link', 'plan_online_user', 'plan_online_password',
         'plan_examiner1_id', 'plan_examiner2_id', 'plan_examiner3_id', 'plan_guide1_id', 'plan_guide2_id',

@@ -9,7 +9,9 @@ use App\Services\Sintesys\SintesysException;
 use App\Services\Sintesys\SintesysTugasAkhirClient;
 use App\Support\SintesysExamTypeMap;
 use Carbon\Carbon;
+use Carbon\CarbonPeriod;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Spatie\Permission\Models\Permission;
@@ -79,7 +81,12 @@ class SintesysExamRegistrationImporter
     {
         $preview = $this->preview($tanggalMulai, $tanggalSelesai, $jenisUjianId);
 
-        app(SintesysSyncRecorder::class)->record($tanggalMulai, $tanggalSelesai);
+        // Tarikan berfilter jenis hanya memverifikasi sebagian ujian: jangan tandai
+        // tanggal segar dan jangan buang tanda "dipindah" yang tidak diperiksa ulang.
+        if ($jenisUjianId === null) {
+            app(SintesysSyncRecorder::class)->record($tanggalMulai, $tanggalSelesai);
+            $this->forgetMovedMarks($tanggalMulai, $tanggalSelesai);
+        }
 
         $created = 0;
         $updated = 0;
@@ -116,6 +123,16 @@ class SintesysExamRegistrationImporter
         );
 
         return compact('created', 'updated', 'skipped', 'errors', 'removed', 'removedDetails');
+    }
+
+    /**
+     * Tanda "sudah dipindah" dari Segarkan menjadi usang setelah sinkron penuh.
+     */
+    protected function forgetMovedMarks(string $tanggalMulai, string $tanggalSelesai): void
+    {
+        foreach (CarbonPeriod::create(Carbon::parse($tanggalMulai)->startOfDay(), Carbon::parse($tanggalSelesai)->startOfDay()) as $day) {
+            Cache::forget(SintesysScheduleRefresher::movedCacheKey($day->toDateString()));
+        }
     }
 
     /**
