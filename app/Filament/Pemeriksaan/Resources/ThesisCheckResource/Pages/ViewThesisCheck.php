@@ -8,10 +8,12 @@ use App\Filament\Pemeriksaan\Resources\ThesisCheckResource;
 use App\Models\ExamRegistration;
 use App\Models\GuideExaminer;
 use App\Models\ThesisCheckRound;
+use App\Services\Thesis\ThesisCheckNotifier;
 use App\Services\Thesis\ThesisCheckReviewer;
 use App\Support\StudentGeneration;
 use App\Support\ThesisCheck\DriveLinks;
 use App\Support\ThesisCheck\ThesisCheckCatalog;
+use App\Support\ThesisCheck\ThesisCheckWhatsappLinks;
 use Filament\Actions\Action;
 use Filament\Forms;
 use Filament\Notifications\Notification;
@@ -58,6 +60,36 @@ class ViewThesisCheck extends ViewRecord
             && $check->assignee_id === auth()->id()
             && in_array($check->status, [ThesisCheckStatus::Submitted, ThesisCheckStatus::InReview], true)
             && $round !== null && $round->decision === null;
+    }
+
+    /** Tautan WA permintaan revisi; hanya untuk petugas yang ditugaskan, ronde terakhir meminta revisi. */
+    public function revisionShareUrl(): ?string
+    {
+        $check = $this->getRecord();
+        $round = $check->latestRound()->first();
+        if ($check->assignee_id === null || $check->assignee_id !== auth()->id()
+            || $round === null || $round->decision !== 'revision' || blank($round->revision_token)) {
+            return null;
+        }
+
+        return ThesisCheckWhatsappLinks::revisionUrl($round);
+    }
+
+    public function lastRevisionNotice(): ?\Illuminate\Support\Carbon
+    {
+        $round = $this->getRecord()->latestRound()->first();
+
+        return $round === null ? null : $this->getRecord()->events()
+            ->where('type', 'notified')->where('note', 'revisi')->where('round_id', $round->id)
+            ->latest('id')->first()?->created_at;
+    }
+
+    /** Dipanggil saat tombol WA ditekan (tab dibuka oleh tautan itu sendiri); hanya mencatat. */
+    public function notifyRevision(): void
+    {
+        $this->run(function (): void {
+            app(ThesisCheckNotifier::class)->record($this->getRecord(), auth()->user(), 'revisi');
+        }, 'Pemberitahuan revisi dicatat.');
     }
 
     /** @return array{ok: bool, reasons: list<string>} */

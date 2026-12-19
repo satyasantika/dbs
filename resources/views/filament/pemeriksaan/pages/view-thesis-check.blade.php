@@ -2,6 +2,8 @@
     <div class="space-y-6">
         @include('filament.pemeriksaan.partials.header')
 
+        @include('filament.pemeriksaan.partials.share-revision')
+
         @if (! $this->verdict()['ok'] && $this->canReview())
             <div class="rounded-lg bg-gray-50 p-3 text-sm dark:bg-white/5">
                 <div class="font-medium">Belum dapat dinyatakan memenuhi:</div>

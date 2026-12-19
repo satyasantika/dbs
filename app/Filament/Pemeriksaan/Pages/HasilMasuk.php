@@ -7,9 +7,11 @@ use App\Enums\ThesisCheckStatus;
 use App\Filament\Pemeriksaan\Resources\ThesisCheckResource;
 use App\Models\ThesisCheck;
 use App\Services\Thesis\LetterIssuer;
+use App\Services\Thesis\ThesisCheckNotifier;
 use App\Services\Thesis\ThesisCheckReviewer;
 use App\Support\ThesisCheck\PublicationNote;
 use App\Support\ThesisCheck\ThesisCheckCatalog;
+use App\Support\ThesisCheck\ThesisCheckWhatsappLinks;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Actions\Action as NotificationAction;
 use Filament\Notifications\Notification;
@@ -79,6 +81,25 @@ class HasilMasuk extends Page implements HasTable
         }
     }
 
+    /** Dipanggil saat tombol WA ditekan (tab dibuka oleh tautan itu sendiri); hanya mencatat. */
+    public function recordLetterNotice(int $id): void
+    {
+        $record = ThesisCheck::query()->findOrFail($id);
+        try {
+            app(ThesisCheckNotifier::class)->record($record, auth()->user(), 'surat');
+        } catch (ValidationException $e) {
+            Notification::make()->danger()->title('Gagal mencatat')
+                ->body(collect($e->errors())->flatten()->implode(' '))->send();
+        }
+    }
+
+    private function shareUrl(ThesisCheck $record): ?string
+    {
+        $letter = $record->activeLetter;
+
+        return $letter ? ThesisCheckWhatsappLinks::letterUrl($letter) : null;
+    }
+
     public static function canAccess(): bool
     {
         return auth()->user()?->can('view all thesis checks') ?? false;
@@ -129,6 +150,10 @@ class HasilMasuk extends Page implements HasTable
                 Tables\Columns\TextColumn::make('assignee.name')->label('Petugas')->toggleable(),
                 Tables\Columns\TextColumn::make('activeLetter.full_number')->label('Nomor surat')
                     ->visible(fn (): bool => $this->isIssuedTab()),
+                Tables\Columns\TextColumn::make('lastNotified')->label('Terakhir diberitahu')->toggleable()
+                    ->visible(fn (): bool => $this->isIssuedTab())
+                    ->state(fn (ThesisCheck $r) => $r->events()->where('type', 'notified')->where('note', 'surat')->latest('id')->first()?->created_at)
+                    ->dateTime('d M Y H:i')->placeholder('-'),
                 Tables\Columns\TextColumn::make('summary')->label('Ringkasan')->wrap()
                     ->state(fn (ThesisCheck $r): string => self::summary($r)),
             ])
@@ -147,6 +172,11 @@ class HasilMasuk extends Page implements HasTable
                     ->modalHeading('Terbitkan ulang surat')
                     ->modalDescription('Surat lama dicabut dan surat baru mendapat nomor berikutnya.')
                     ->action(fn (ThesisCheck $record) => $this->issue($record)),
+                Tables\Actions\Action::make('shareWa')->label('Bagikan lewat WA')->icon('heroicon-o-chat-bubble-left-right')
+                    ->color('success')
+                    ->visible(fn (ThesisCheck $record): bool => $this->canIssue() && $record->status === ThesisCheckStatus::LetterIssued && $this->shareUrl($record) !== null)
+                    ->url(fn (ThesisCheck $record): ?string => $this->shareUrl($record), shouldOpenInNewTab: true)
+                    ->extraAttributes(fn (ThesisCheck $record): array => ['wire:click' => 'recordLetterNotice('.$record->id.')']),
                 Tables\Actions\Action::make('returnToMember')->label('Kembalikan ke anggota')->icon('heroicon-o-arrow-uturn-left')
                     ->color('warning')
                     ->visible(fn (ThesisCheck $record): bool => $this->canAssign() && $record->status === ThesisCheckStatus::Met)
