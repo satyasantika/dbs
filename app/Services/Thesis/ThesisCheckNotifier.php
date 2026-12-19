@@ -2,6 +2,7 @@
 
 namespace App\Services\Thesis;
 
+use App\Enums\ThesisCheckStatus;
 use App\Models\ThesisCheck;
 use App\Models\ThesisCheckEvent;
 use App\Models\User;
@@ -22,6 +23,13 @@ class ThesisCheckNotifier
         }
         if ($what === 'surat' && ! $by->can('issue thesis letters')) {
             throw ValidationException::withMessages(['notif' => 'Anda tidak berwenang membagikan surat.']);
+        }
+
+        if ($what === 'surat' && ($check->status !== ThesisCheckStatus::LetterIssued || $check->activeLetter()->first() === null)) {
+            throw ValidationException::withMessages(['notif' => 'Surat belum terbit atau sudah dicabut.']);
+        }
+        if ($what === 'revisi' && ($check->status !== ThesisCheckStatus::NeedsRevision || $check->latestRound()->first()?->decision !== 'revision')) {
+            throw ValidationException::withMessages(['notif' => 'Tidak ada permintaan revisi yang aktif.']);
         }
 
         $roundId = $what === 'surat'

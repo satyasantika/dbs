@@ -47,6 +47,10 @@ class ThesisCheckWhatsappLinks
     {
         $phone = ExamWhatsappMessageData::phoneDigits($student?->phone);
 
+        if ($phone !== null && str_starts_with($phone, '62')) {
+            $phone = substr($phone, 2) ?: null;
+        }
+
         return $phone ? 'https://api.whatsapp.com/send/?phone=62'.$phone.'&text='.rawurlencode($text) : null;
     }
 

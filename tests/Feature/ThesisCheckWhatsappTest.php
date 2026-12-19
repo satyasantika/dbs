@@ -54,19 +54,19 @@ class ThesisCheckWhatsappTest extends TestCase
         ]);
     }
 
-    private function letter(ThesisCheck $check, ThesisCheckKind $kind = ThesisCheckKind::Similarity): ClearanceLetter
+    private function letter(ThesisCheck $check, ThesisCheckKind $kind = ThesisCheckKind::Similarity, ?string $token = null): ClearanceLetter
     {
         $round = ThesisCheckRound::create(['thesis_check_id' => $check->id, 'round' => 1, 'files' => [], 'decision' => 'met']);
 
         return ClearanceLetter::create([
-            'thesis_check_id' => $check->id, 'round_id' => $round->id, 'kind' => $kind, 'year' => 2026, 'number' => 7,
-            'full_number' => '007/X/2026', 'token' => 'let-token-xyz', 'snapshot' => [], 'issued_at' => now(),
+            'thesis_check_id' => $check->id, 'round_id' => $round->id, 'kind' => $kind, 'year' => 2026, 'number' => $n = random_int(1, 999999),
+            'full_number' => $n.'/X/2026', 'token' => $token ?? 'tok'.$n, 'snapshot' => [], 'issued_at' => now(),
         ]);
     }
 
     public function test_letter_url_contains_phone_and_token_link(): void
     {
-        $letter = $this->letter($this->check(ThesisCheckStatus::LetterIssued));
+        $letter = $this->letter($this->check(ThesisCheckStatus::LetterIssued), token: 'let-token-xyz');
         $url = ThesisCheckWhatsappLinks::letterUrl($letter);
 
         $this->assertStringStartsWith('https://api.whatsapp.com/send/?phone=6281234567890&text=', $url);
@@ -136,8 +136,10 @@ class ThesisCheckWhatsappTest extends TestCase
             }
         }
 
-        $this->expectLetter($notifier, $check, $this->member, false);
-        $this->expectLetter($notifier, $check, $this->ketua, true);
+        $issued = $this->check(ThesisCheckStatus::LetterIssued);
+        $this->letter($issued);
+        $this->expectLetter($notifier, $issued, $this->member, false);
+        $this->expectLetter($notifier, $issued, $this->ketua, true);
         $this->assertDatabaseCount('thesis_check_events', 1);
     }
 
@@ -196,5 +198,62 @@ class ThesisCheckWhatsappTest extends TestCase
             ->call('recordLetterNotice', $check->id);
 
         $this->assertDatabaseHas('thesis_check_events', ['thesis_check_id' => $check->id, 'type' => 'notified', 'note' => 'surat', 'actor_id' => $this->ketua->id]);
+    }
+
+    public function test_letter_notice_rejected_without_active_letter_or_wrong_status(): void
+    {
+        $notifier = app(ThesisCheckNotifier::class);
+
+        $noLetter = $this->check(ThesisCheckStatus::LetterIssued);
+        $this->expectLetter($notifier, $noLetter, $this->ketua, false);
+
+        $wrongStatus = $this->check(ThesisCheckStatus::Met);
+        $this->letter($wrongStatus);
+        $this->expectLetter($notifier, $wrongStatus, $this->ketua, false);
+
+        $revoked = $this->check(ThesisCheckStatus::LetterIssued);
+        $this->letter($revoked)->update(['revoked_at' => now()]);
+        $this->expectLetter($notifier, $revoked, $this->ketua, false);
+
+        $this->assertDatabaseCount('thesis_check_events', 0);
+    }
+
+    public function test_record_letter_notice_scoped_and_authorized(): void
+    {
+        $noLetter = $this->check(ThesisCheckStatus::Met);
+        $this->letter($noLetter);
+        $issued = $this->check(ThesisCheckStatus::LetterIssued);
+        $this->letter($issued, ThesisCheckKind::Similarity);
+
+        Livewire::actingAs($this->ketua)->test(HasilMasuk::class, ['tab' => 'terbit'])
+            ->call('recordLetterNotice', $noLetter->id);
+        $this->assertDatabaseCount('thesis_check_events', 0);
+
+        // Non-issuer: halaman tidak dapat diakses, dan notifier menolak (lihat tes lain).
+        $this->actingAs($this->member)->get('/pemeriksaan/hasil-masuk')->assertForbidden();
+        $this->assertDatabaseCount('thesis_check_events', 0);
+    }
+
+    public function test_revision_notice_rejected_when_not_active_revision(): void
+    {
+        $check = $this->check(ThesisCheckStatus::InReview);
+        ThesisCheckRound::create(['thesis_check_id' => $check->id, 'round' => 1, 'files' => []]);
+        $this->expectException(ValidationException::class);
+        app(ThesisCheckNotifier::class)->record($check, $this->member, 'revisi');
+    }
+
+    public function test_phone_prefix_variants_and_name_encoding(): void
+    {
+        foreach (['0812345678', '62812345678', '+62812345678'] as $phone) {
+            $round = $this->revisionRound($this->check(ThesisCheckStatus::NeedsRevision, $phone));
+            $round->update(['revision_token' => 't'.random_int(1, 999999)]);
+            $this->assertStringStartsWith('https://api.whatsapp.com/send/?phone=62812345678&text=', ThesisCheckWhatsappLinks::revisionUrl($round));
+        }
+
+        $check = $this->check(ThesisCheckStatus::NeedsRevision);
+        $check->student->update(['name' => "O'Brien & Sons <b>"]);
+        $url = ThesisCheckWhatsappLinks::revisionUrl($this->revisionRound($check));
+        $this->assertStringContainsString(rawurlencode("O'brien & Sons <B>"), $url);
+        $this->assertStringNotContainsString('<B>', $url);
     }
 }

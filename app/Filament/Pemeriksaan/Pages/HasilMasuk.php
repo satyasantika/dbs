@@ -84,7 +84,12 @@ class HasilMasuk extends Page implements HasTable
     /** Dipanggil saat tombol WA ditekan (tab dibuka oleh tautan itu sendiri); hanya mencatat. */
     public function recordLetterNotice(int $id): void
     {
-        $record = ThesisCheck::query()->findOrFail($id);
+        $record = ThesisCheck::query()->where('status', ThesisCheckStatus::LetterIssued->value)->find($id);
+        if ($record === null) {
+            Notification::make()->danger()->title('Gagal mencatat')->body('Surat belum terbit.')->send();
+
+            return;
+        }
         try {
             app(ThesisCheckNotifier::class)->record($record, auth()->user(), 'surat');
         } catch (ValidationException $e) {
@@ -138,7 +143,7 @@ class HasilMasuk extends Page implements HasTable
     {
         return $table
             ->query(fn (): Builder => ThesisCheck::query()
-                ->with(['student', 'assignee', 'latestRound', 'activeLetter'])
+                ->with(['student', 'assignee', 'latestRound', 'activeLetter.check.student'])
                 ->withMax('rounds', 'decided_at')
                 ->where('status', ($this->isIssuedTab() ? ThesisCheckStatus::LetterIssued : ThesisCheckStatus::Met)->value)
                 ->orderBy('rounds_max_decided_at')->orderBy('id'))
