@@ -1,6 +1,6 @@
 # Pemeriksaan similaritas dan publikasi di DBS — desain
 
-Tanggal: 2026-12-19 · Status: disetujui, belum diimplementasikan
+Tanggal: 2026-12-19 · Status: diimplementasikan, belum dirilis
 
 ## Maksud dan alasan
 
@@ -336,3 +336,16 @@ Tiap irisan bisa dirilis sendiri.
   yang ada.
 - Tes: layanan Drive di-fake; tes penomoran harus mencakup balapan dua
   penerbitan bersamaan.
+
+## Catatan rilis
+
+Suite penuh hijau di Docker (796 tes). Sebelum rilis:
+
+1. Cabang unggah-Drive/pendaftaran (komit `b066098`, tabel `exam_applications`) harus dirilis lebih dulu atau bersamaan; fitur ini memakai pengunggah Drive yang sama.
+2. Jalankan `php artisan migrate --force` (membuat tabel `thesis_checks` dkk. dan memasang role/izin `ketua dbs`, `anggota dbs` lewat seeder delta), lalu `php artisan config:cache` (config baru `thesis_checks`).
+3. Lewat admin: beri role `ketua dbs` kepada tepat satu orang (Dr. Sinta; penerbitan surat menolak bila pemegangnya bukan satu) dan `anggota dbs` kepada lima pemeriksa.
+4. Atur `THESIS_LETTER_START_SIMILARITY` dan `THESIS_LETTER_START_PUBLICATION` di `.env` agar nomor melanjutkan sheet "Surat Keluar DBS" (berlaku hanya untuk nomor pertama tiap jenis), lalu `config:cache` ulang.
+5. Cocokkan teks kop surat (`thesis_checks.letterhead`, termasuk nama kementerian) dan kalimat pembuka/penutup surat dengan templat Word.
+6. Uji manual di browser: unggah Word/PDF di `/mahasiswa/tagihan`; panel `pemeriksaan` (pratinjau Drive, unggah hasil per bab, repeater revisi, lebar HP); halaman ketua (penugasan massal, rentang kinerja, kembalikan ke anggota); tombol WhatsApp (tab baru dan pencatatan); halaman `/surat/{token}` dan `/revisi/{token}` (HP, cetak/PDF).
+7. Uji di MySQL: penerbitan surat bersamaan (penghitung nomor memakai kunci baris; SQLite tidak dapat menguji deadlock).
+8. Tinjauan akhir cabang memutuskan catatan minor yang ditunda (lihat ledger SDD).
