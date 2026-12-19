@@ -16,4 +16,6 @@
             </aside>
         </div>
     </div>
+
+    @include('filament.dbs.pages.partials.schedule-planner-export')
 </x-filament-panels::page>

@@ -4,6 +4,7 @@ namespace App\Filament\Dbs\Pages;
 
 use App\Models\ExamApplication;
 use App\Models\User;
+use App\Services\Examination\ExamPlanExport;
 use App\Services\Examination\ExamPlanService;
 use App\Services\Examination\ExamScheduleBoardBuilder;
 use App\Services\Examination\SintesysScheduleRefresher;
@@ -67,6 +68,9 @@ class SchedulePlanner extends Page
 
     /** Simpan terakhir tertahan karena bentrok merah; tombol "Simpan meski bentrok" tampil. */
     public bool $awaitingConfirmation = false;
+
+    /** Teks ekspor untuk Sintesys; tidak kosong berarti modal salin terbuka. */
+    public string $exportText = '';
 
     /** @var array<string, mixed>|null papan tanggal ini, dibangun sekali per permintaan */
     private ?array $board = null;
@@ -338,6 +342,18 @@ class SchedulePlanner extends Page
             ->body($body)
             ->persistent($moved > 0)
             ->send();
+    }
+
+    public function openExport(): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $this->exportText = app(ExamPlanExport::class)->text($this->date);
+    }
+
+    public function closeExport(): void
+    {
+        $this->exportText = '';
     }
 
     // ---- Data untuk view ----------------------------------------------------

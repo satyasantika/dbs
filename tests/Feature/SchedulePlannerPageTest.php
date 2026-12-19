@@ -362,6 +362,33 @@ class SchedulePlannerPageTest extends TestCase
         return User::factory()->create(['initial' => $initial])->assignRole('dosen');
     }
 
+    public function test_ekspor_menampilkan_teks_rencana_di_modal(): void
+    {
+        $app = $this->application(['plan_date' => self::DATE, 'plan_slot' => 1, 'plan_room' => '3']);
+
+        Livewire::actingAs($this->dbs)->test(SchedulePlanner::class)
+            ->set('date', self::DATE)
+            ->call('openExport')
+            ->assertSet('exportText', app(\App\Services\Examination\ExamPlanExport::class)->text(self::DATE))
+            ->assertSee('Salin untuk Sintesys')
+            ->assertSee($app->student->name)
+            ->call('closeExport')
+            ->assertSet('exportText', '');
+    }
+
+    public function test_dosen_tidak_dapat_memanggil_ekspor(): void
+    {
+        $dosen = User::factory()->create()->assignRole('dosen');
+        $this->application(['plan_date' => self::DATE, 'plan_slot' => 1]);
+
+        $page = Livewire::actingAs($this->dbs)->test(SchedulePlanner::class);
+        $this->actingAs($dosen);
+
+        $page->call('openExport')
+            ->assertForbidden()
+            ->assertSet('exportText', '');
+    }
+
     private function application(array $attrs = []): ExamApplication
     {
         return ExamApplication::create(array_merge([

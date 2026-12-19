@@ -22,6 +22,9 @@
             <span wire:loading.remove wire:target="refreshFromSintesys">Segarkan dari Sintesys</span>
             <span wire:loading wire:target="refreshFromSintesys">Menarik data Sintesys…</span>
         </x-filament::button>
+        <x-filament::button color="gray" icon="heroicon-m-clipboard-document" wire:click="openExport">
+            Salin untuk Sintesys
+        </x-filament::button>
     </div>
 </div>
 
