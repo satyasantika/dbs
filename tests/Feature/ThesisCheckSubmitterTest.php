@@ -182,6 +182,8 @@ class ThesisCheckSubmitterTest extends TestCase
             'files.bab_3',
         );
         $this->assertStringContainsString('Bab III', $e->errors()['files.bab_3'][0]);
+        $this->assertStringContainsString('Coba lagi beberapa saat', $e->errors()['files.bab_3'][0]);
+        $this->assertStringNotContainsString('Drive menolak unggahan', $e->errors()['files.bab_3'][0]);
         $this->assertSame(0, ThesisCheck::count());
         $this->assertSame(0, ThesisCheckRound::count());
         $this->assertSame(0, ThesisCheckEvent::count());

@@ -28,9 +28,10 @@ class LetterIssuer
     {
         $this->guardActor($by);
         $ketua = $this->singleKetua();
-        $this->ensureCounter($check->kind, now(self::TIMEZONE)->year);
+        $now = now(self::TIMEZONE);
+        $this->ensureCounter($check->kind, $now->year);
 
-        return DB::transaction(function () use ($check, $by, $ketua): ClearanceLetter {
+        return DB::transaction(function () use ($check, $by, $ketua, $now): ClearanceLetter {
             $locked = ThesisCheck::query()->whereKey($check->id)->lockForUpdate()->firstOrFail();
             if (! in_array($locked->status, [ThesisCheckStatus::Met, ThesisCheckStatus::LetterIssued], true)) {
                 throw $this->fail('Surat hanya dapat diterbitkan untuk pemeriksaan yang berstatus memenuhi.');
@@ -40,13 +41,15 @@ class LetterIssuer
                 throw $this->fail('Pemeriksaan belum memiliki ronde.');
             }
 
-            $now = now(self::TIMEZONE);
             $year = $now->year;
             $number = $this->nextNumber($locked->kind, $year);
             $code = (string) config('thesis_checks.letters.codes.'.$locked->kind->value);
             $fullNumber = sprintf('%04d/%s/%d', $number, $code, $year);
 
-            $locked->letters()->whereNull('revoked_at')->update(['revoked_at' => now()]);
+            foreach ($locked->letters()->whereNull('revoked_at')->get() as $old) {
+                $old->update(['revoked_at' => now()]);
+                $this->event($locked, $by, 'letter_revoked', $locked->status, $locked->status, $old->full_number, $old->round_id);
+            }
 
             $letter = ClearanceLetter::create([
                 'thesis_check_id' => $locked->id,
@@ -70,17 +73,19 @@ class LetterIssuer
         }, 3);
     }
 
+    /** Pencabutan eksplisit (belum ada tombol di UI; disiapkan untuk pencabutan manual). */
     public function revoke(ClearanceLetter $letter, User $by): void
     {
         $this->guardActor($by);
 
         DB::transaction(function () use ($letter, $by) {
+            // Urutan kunci sama dengan issue(): baris pemeriksaan dulu, lalu surat.
+            $check = ThesisCheck::query()->whereKey($letter->thesis_check_id)->lockForUpdate()->firstOrFail();
             $locked = ClearanceLetter::query()->whereKey($letter->id)->lockForUpdate()->firstOrFail();
             if ($locked->revoked_at !== null) {
                 return;
             }
             $locked->update(['revoked_at' => now()]);
-            $check = $locked->check;
             $this->event($check, $by, 'letter_revoked', $check->status, $check->status, $locked->full_number, $locked->round_id);
             $letter->setRawAttributes($locked->getAttributes(), true);
         });

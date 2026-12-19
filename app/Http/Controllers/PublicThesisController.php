@@ -61,6 +61,10 @@ class PublicThesisController extends Controller
             return '';
         }
 
-        return Carbon::parse($date)->locale('id')->translatedFormat('j F Y');
+        try {
+            return Carbon::parse($date)->locale('id')->translatedFormat('j F Y');
+        } catch (\Throwable) {
+            return '';
+        }
     }
 }

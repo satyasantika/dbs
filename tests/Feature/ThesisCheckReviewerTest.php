@@ -158,6 +158,8 @@ class ThesisCheckReviewerTest extends TestCase
             $this->fail('harus ditolak');
         } catch (ValidationException $e) {
             $this->assertArrayHasKey('file', $e->errors());
+            $this->assertStringContainsString('Coba lagi beberapa saat', $e->errors()['file'][0]);
+            $this->assertStringNotContainsString('Drive menolak unggahan', $e->errors()['file'][0]);
         }
         $this->assertArrayNotHasKey('hasil_bab_1', $check->latestRound()->first()->files);
     }

@@ -343,4 +343,17 @@ class LetterIssuerTest extends TestCase
         $this->assertNotNull($old->fresh()->revoked_at);
         $this->assertSame(2, $check->fresh()->activeLetter->number);
     }
+
+    public function test_reissue_writes_letter_revoked_event_with_old_number(): void
+    {
+        $check = $this->check();
+        $old = $this->issuer()->issue($check, $this->ketua);
+        $this->issuer()->issue($check->fresh(), $this->ketua);
+
+        $event = ThesisCheckEvent::where('type', 'letter_revoked')->sole();
+        $this->assertSame($old->full_number, $event->note);
+        $this->assertSame('surat_terbit', $event->from_status);
+        $this->assertSame('surat_terbit', $event->to_status);
+        $this->assertSame($check->id, $event->thesis_check_id);
+    }
 }

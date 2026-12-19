@@ -256,4 +256,13 @@ class ThesisCheckWhatsappTest extends TestCase
         $this->assertStringContainsString(rawurlencode("O'brien & Sons <B>"), $url);
         $this->assertStringNotContainsString('<B>', $url);
     }
+
+    public function test_view_page_hides_revision_button_when_status_is_not_needs_revision(): void
+    {
+        $check = $this->check(ThesisCheckStatus::Met);
+        $this->revisionRound($check);
+
+        Livewire::actingAs($this->member)->test(ViewThesisCheck::class, ['record' => $check->id])
+            ->assertDontSee('Bagikan lewat WA');
+    }
 }

@@ -190,4 +190,13 @@ class KetuaPagesTest extends TestCase
         Livewire::actingAs($viewer)->test(HasilMasuk::class)
             ->assertTableActionHidden('returnToMember', $met);
     }
+
+    public function test_performance_page_empty_dates_fall_back_to_defaults(): void
+    {
+        Carbon::setTestNow('2026-12-20 12:00:00');
+
+        Livewire::actingAs($this->ketua)->test(KinerjaAnggota::class, ['from' => '', 'to' => ''])
+            ->assertSet('from', '2026-12-01')
+            ->assertSet('to', '2026-12-20');
+    }
 }

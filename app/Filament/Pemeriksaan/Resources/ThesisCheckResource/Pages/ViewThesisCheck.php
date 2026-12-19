@@ -68,6 +68,7 @@ class ViewThesisCheck extends ViewRecord
         $check = $this->getRecord();
         $round = $check->latestRound()->first();
         if ($check->assignee_id === null || $check->assignee_id !== auth()->id()
+            || $check->status !== ThesisCheckStatus::NeedsRevision
             || $round === null || $round->decision !== 'revision' || blank($round->revision_token)) {
             return null;
         }

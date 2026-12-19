@@ -34,7 +34,9 @@ class ThesisCheckReviewer
         try {
             $uploaded = $this->drive->upload($file['path'], ThesisCheckCatalog::resultCode($chapter).'-'.$npm.'.pdf', $folder, 'application/pdf');
         } catch (Throwable $e) {
-            throw ValidationException::withMessages(['file' => 'Gagal mengunggah hasil Bab '.self::ROMAN[$chapter].': '.$e->getMessage()]);
+            report($e);
+
+            throw ValidationException::withMessages(['file' => 'Gagal mengunggah hasil Bab '.self::ROMAN[$chapter].' ke Drive. Coba lagi beberapa saat.']);
         }
 
         $this->withLockedRound($check, $by, function (ThesisCheckRound $locked) use ($round, $chapter, $uploaded) {

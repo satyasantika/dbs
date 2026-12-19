@@ -40,8 +40,8 @@ class KinerjaAnggota extends Page
 
     public function mount(): void
     {
-        $this->from ??= now()->startOfMonth()->toDateString();
-        $this->to ??= now()->toDateString();
+        $this->from = $this->from ?: now()->startOfMonth()->toDateString();
+        $this->to = $this->to ?: now()->toDateString();
     }
 
     public function showTasks(int $memberId): void

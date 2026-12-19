@@ -255,4 +255,11 @@ class PublicThesisPagesTest extends TestCase
             ->assertDontSee('href=" https:', false)
             ->assertSee('Satu')->assertSee('Dua')->assertSee('Tiga');
     }
+
+    public function test_malformed_snapshot_date_does_not_break_letter(): void
+    {
+        $this->letter(['date' => 'bukan-tanggal']);
+
+        $this->get(route('public.letter', self::TOKEN))->assertOk();
+    }
 }

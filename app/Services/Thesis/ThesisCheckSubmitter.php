@@ -86,8 +86,10 @@ class ThesisCheckSubmitter
             try {
                 $uploaded = $this->drive->upload($files[$code]['path'], $code.'-'.$npm.'.'.$ext, $folder, self::MIMES[$ext]);
             } catch (Throwable $e) {
+                report($e);
+
                 throw ValidationException::withMessages([
-                    'files.'.$code => 'Gagal mengunggah '.$labels[$code].': '.$e->getMessage(),
+                    'files.'.$code => 'Gagal mengunggah '.$labels[$code].' ke Drive. Coba lagi beberapa saat.',
                 ]);
             }
             $stored[$code] = [
