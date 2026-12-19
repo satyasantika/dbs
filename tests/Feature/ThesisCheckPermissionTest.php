@@ -93,7 +93,7 @@ class ThesisCheckPermissionTest extends TestCase
 
     public function test_panel_access_pemeriksaan(): void
     {
-        $panel = Panel::make()->id('pemeriksaan');
+        $panel = \Filament\Facades\Filament::getPanel('pemeriksaan');
 
         foreach (['ketua dbs', 'anggota dbs', 'admin'] as $role) {
             $this->assertTrue($this->userWithRole($role)->canAccessPanel($panel), $role);
