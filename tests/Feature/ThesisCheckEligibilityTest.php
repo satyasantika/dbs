@@ -101,11 +101,15 @@ class ThesisCheckEligibilityTest extends TestCase
         $this->assertTrue($this->eligible($new));
     }
 
-    public function test_pass_exam_null_still_eligible(): void
+    public function test_pass_exam_value_is_ignored(): void
     {
-        $student = $this->student();
-        $this->register($student, 'semhas', '2026-12-01', false);
+        $passed = $this->student('202151001');
+        $this->register($passed, 'semhas', '2026-12-01', true);
 
-        $this->assertTrue($this->eligible($student));
+        $failed = $this->student('202151002');
+        $this->register($failed, 'semhas', '2026-12-01', false);
+
+        $this->assertTrue($this->eligible($passed));
+        $this->assertTrue($this->eligible($failed));
     }
 }
