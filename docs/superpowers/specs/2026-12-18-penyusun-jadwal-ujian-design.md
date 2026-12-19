@@ -1,6 +1,6 @@
 # Penyusun jadwal ujian dengan deteksi bentrok — desain
 
-Tanggal: 2026-12-18 · Status: menunggu persetujuan
+Tanggal: 2026-12-18 · Status: diimplementasikan, belum dirilis
 
 ## Maksud dan alasan
 
