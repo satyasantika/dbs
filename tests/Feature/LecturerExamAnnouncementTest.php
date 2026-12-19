@@ -158,6 +158,19 @@ class LecturerExamAnnouncementTest extends TestCase
         ];
     }
 
+    public function test_ujian_sintesys_daring_ditulis_daring(): void
+    {
+        $dosen = $this->dosen('AAA', 'Penguji Satu');
+        $this->registration('Mahasiswa Satu', ['exam_time' => '07:00:00', 'room' => 'Ruang Sidang', 'online_link' => 'https://zoom.us/j/1', 'examiner1_id' => $dosen->id]);
+        $this->registration('Mahasiswa Dua', ['exam_time' => '08:05:00', 'room' => 'daring', 'examiner1_id' => $dosen->id]);
+
+        $text = app(LecturerExamAnnouncement::class)->text(self::DATE);
+
+        $this->assertStringContainsString("Penguji Satu\n(Daring-07.00) MAHASISWA SATU (ketua)\n(Daring-08.05) MAHASISWA DUA (ketua)", $text);
+        $this->assertStringNotContainsString('(RRuang', $text);
+        $this->assertStringNotContainsString('(Rdaring', $text);
+    }
+
     private function dosen(?string $initial, string $name): User
     {
         return User::factory()->create(['initial' => $initial, 'name' => $name])->assignRole('dosen');

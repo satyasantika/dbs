@@ -258,6 +258,31 @@ class ExamScheduleConflictDetectorTest extends TestCase
         $this->assertSame(['dosen'], $this->kinds($conflicts));
     }
 
+    public function test_ruang_teks_daring_online_zoom_dianggap_tanpa_ruang(): void
+    {
+        $conflicts = $this->detect([
+            $this->entry('sintesys', 1, 2, 'Daring', ['examiner1_id' => 10], time: '08:05'),
+            $this->entry('sintesys', 2, 2, ' DARING ', ['examiner1_id' => 11], time: '08:05'),
+            $this->entry('sintesys', 3, 3, 'online', ['examiner1_id' => 10], time: '09:10'),
+            $this->entry('sintesys', 4, 3, 'Online', ['examiner1_id' => 11], time: '09:10'),
+            $this->entry('sintesys', 5, 4, 'Zoom', ['examiner1_id' => 10], time: '10:15'),
+            $this->entry('sintesys', 6, 4, ' zoom', ['examiner1_id' => 11], time: '10:15'),
+        ]);
+
+        $this->assertSame([], $conflicts);
+    }
+
+    public function test_rencana_memakai_jendela_slot_walau_ada_jam(): void
+    {
+        // Rencana slot 3 (09.10-10.10) dengan jam keliru 08.30 tidak boleh beririsan dengan ujian 08.05.
+        $conflicts = $this->detect([
+            $this->entry('plan', 1, 3, '1', ['examiner1_id' => 10], time: '08:30'),
+            $this->entry('sintesys', 2, 2, '2', ['examiner1_id' => 10], time: '08:05'),
+        ]);
+
+        $this->assertSame([], $conflicts);
+    }
+
     /**
      * @param  array<int, ScheduleEntry>  $entries
      * @return array<int, ScheduleConflict>

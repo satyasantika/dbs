@@ -152,6 +152,36 @@ class ExamScheduleBoardBuilderTest extends TestCase
         $this->assertSame('yellow', $conflicts[0]->severity);
     }
 
+    public function test_ujian_sintesys_daring_tanpa_ruang(): void
+    {
+        $withLink = $this->registration(['exam_time' => '08:05:00', 'room' => 'Ruang Sidang', 'online_link' => 'https://zoom.us/j/1']);
+        $word = $this->registration(['exam_time' => '09:10:00', 'room' => ' Zoom ']);
+        $room = $this->registration(['exam_time' => '10:15:00', 'room' => '2', 'online_link' => null]);
+
+        $board = (new ExamScheduleBoardBuilder(new SintesysSyncRecorder))->build(self::DATE);
+        $rooms = collect($board['entries'])->mapWithKeys(fn (ScheduleEntry $e) => [$e->id => $e->room]);
+
+        $this->assertNull($rooms[$withLink->id]);
+        $this->assertNull($rooms[$word->id]);
+        $this->assertSame('2', $rooms[$room->id]);
+    }
+
+    public function test_rencana_dan_kandidat_memakai_jendela_slot_yang_sama(): void
+    {
+        $dosen = User::factory()->create();
+        $planned = $this->application(1, ['plan_date' => self::DATE, 'plan_slot' => 3, 'plan_room' => '1', 'plan_examiner1_id' => $dosen->id]);
+        $candidate = $this->application(1, []);
+
+        $entry = collect((new ExamScheduleBoardBuilder(new SintesysSyncRecorder))->build(self::DATE)['entries'])
+            ->first(fn (ScheduleEntry $e) => $e->key === 'plan:'.$planned->id);
+        $this->assertSame(3, $entry->slot);
+
+        $conflicts = app(\App\Services\Examination\ExamPlanService::class)
+            ->conflictsFor($candidate, self::DATE, 3, '2', ['examiner1_id' => $dosen->id]);
+
+        $this->assertSame(['dosen'], array_map(fn ($c) => $c->kind, $conflicts));
+    }
+
     private function registration(array $attrs): ExamRegistration
     {
         $student = isset($attrs['user_id']) ? User::findOrFail($attrs['user_id']) : User::factory()->create();

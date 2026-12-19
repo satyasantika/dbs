@@ -171,8 +171,8 @@ class ExamScheduleConflictDetector
     }
 
     /**
-     * Irisan waktu sebenarnya: [mulai, mulai + 60 menit) dari jam ujian,
-     * atau rentang slot bila jam tidak diketahui.
+     * Irisan waktu sebenarnya: rencana selalu memakai rentang slotnya; ujian Sintesys
+     * [mulai, mulai + 60 menit) dari jam ujian, atau rentang slot bila jam tidak diketahui.
      */
     private function overlaps(ScheduleEntry $a, ScheduleEntry $b): bool
     {
@@ -191,7 +191,7 @@ class ExamScheduleConflictDetector
      */
     private function window(ScheduleEntry $entry): ?array
     {
-        $start = $this->minutes($entry->time);
+        $start = $entry->source === 'plan' ? null : $this->minutes($entry->time);
 
         if ($start !== null) {
             return [$start, $start + self::EXAM_MINUTES];
@@ -217,9 +217,9 @@ class ExamScheduleConflictDetector
 
     private function normalizeRoom(?string $room): ?string
     {
-        $room = strtolower(trim((string) $room));
+        $room = ScheduleEntry::normalizeRoom($room);
 
-        return $room === '' ? null : $room;
+        return $room === null ? null : mb_strtolower($room);
     }
 
     private function name(int $userId, array $dosenNames): string

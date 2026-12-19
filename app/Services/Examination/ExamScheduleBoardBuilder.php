@@ -78,7 +78,8 @@ class ExamScheduleBoardBuilder
                     typeLabel: (string) ($reg->examtype?->name ?? ''),
                     slot: $slot,
                     time: $time,
-                    room: $this->normalizeRoom($reg->room),
+                    // Ujian bertautan daring tidak memakai ruang, apa pun isian tempatnya.
+                    room: filled($reg->online_link) ? null : ScheduleEntry::normalizeRoom($reg->room),
                     dosen: $this->dosen(fn (string $key) => $reg->{$key}),
                     offGridTime: $slot === null || $slots[$slot]['start'] !== $time,
                     movedInSintesys: isset($moved[$reg->id]),
@@ -112,7 +113,7 @@ class ExamScheduleBoardBuilder
                     typeLabel: (string) ($app->examType?->name ?? ''),
                     slot: $slot,
                     time: $slot !== null ? ($slots[$slot]['start'] ?? null) : null,
-                    room: $this->normalizeRoom($app->plan_room),
+                    room: ScheduleEntry::normalizeRoom($app->plan_room),
                     dosen: $this->dosen(fn (string $key) => $app->{'plan_'.$key}),
                     offGridTime: false,
                     movedInSintesys: false,
@@ -161,12 +162,5 @@ class ExamScheduleBoardBuilder
         }
 
         return sprintf('%02d:%s', (int) $m[1], $m[2]);
-    }
-
-    private function normalizeRoom(mixed $room): ?string
-    {
-        $room = trim((string) ($room ?? ''));
-
-        return $room === '' ? null : $room;
     }
 }

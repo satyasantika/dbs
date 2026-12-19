@@ -9,6 +9,9 @@ final class ScheduleEntry
 {
     public const DOSEN_KEYS = ['examiner1_id', 'examiner2_id', 'examiner3_id', 'guide1_id', 'guide2_id'];
 
+    /** Isian ruang bebas (Sintesys) yang sebenarnya berarti ujian daring. */
+    public const ONLINE_ROOM_WORDS = ['daring', 'online', 'zoom'];
+
     /**
      * @param  'sintesys'|'plan'  $source
      * @param  array<string, ?int>  $dosen  kunci DOSEN_KEYS
@@ -26,6 +29,20 @@ final class ScheduleEntry
         public readonly bool $offGridTime,
         public readonly bool $movedInSintesys,
     ) {}
+
+    /**
+     * Ruang apa adanya (dipangkas); null bila kosong atau berupa kata daring.
+     */
+    public static function normalizeRoom(?string $room): ?string
+    {
+        $room = trim((string) $room);
+
+        if ($room === '' || in_array(mb_strtolower(preg_replace('/\s+/', '', $room)), self::ONLINE_ROOM_WORDS, true)) {
+            return null;
+        }
+
+        return $room;
+    }
 
     /**
      * Id dosen yang terisi, tanpa duplikat.
