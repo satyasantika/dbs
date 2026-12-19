@@ -74,23 +74,19 @@ class ThesisCheckResource extends Resource
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => static::scopeListQuery($query)->with(['student', 'assignee', 'latestRound']))
             ->columns([
-                Tables\Columns\TextColumn::make('student.name')->label('Mahasiswa')->searchable()->weight('bold'),
-                Tables\Columns\TextColumn::make('student.username')->label('NPM')->searchable(),
-                Tables\Columns\TextColumn::make('angkatan')->label('Angkatan')
-                    ->state(fn (ThesisCheck $record): int => StudentGeneration::fromUsername($record->student?->username)),
-                Tables\Columns\TextColumn::make('kind')->label('Jenis')->badge()
+                Tables\Columns\TextColumn::make('student.name')->label('Mahasiswa')->searchable()->weight('bold')
+                    ->description(fn (ThesisCheck $record): string => trim(($record->student?->username ?? '').' · '.$record->kind->label(), ' ·')),
+                Tables\Columns\TextColumn::make('kind')->label('Jenis')->badge()->visibleFrom('md')
                     ->formatStateUsing(fn (ThesisCheckKind $state): string => $state->label()),
                 Tables\Columns\TextColumn::make('status')->label('Status')->badge()
                     ->formatStateUsing(fn (ThesisCheckStatus $state): string => $state->label())
-                    ->color(fn (ThesisCheckStatus $state): string => match ($state) {
-                        ThesisCheckStatus::Submitted => 'gray',
-                        ThesisCheckStatus::InReview => 'info',
-                        ThesisCheckStatus::NeedsRevision => 'warning',
-                        ThesisCheckStatus::Met, ThesisCheckStatus::LetterIssued => 'success',
-                    }),
+                    ->color(fn (ThesisCheckStatus $state): string => $state->color()),
+                Tables\Columns\TextColumn::make('student.username')->label('NPM')->searchable()->visibleFrom('md'),
+                Tables\Columns\TextColumn::make('angkatan')->label('Angkatan')->visibleFrom('md')
+                    ->state(fn (ThesisCheck $record): int => StudentGeneration::fromUsername($record->student?->username)),
                 Tables\Columns\TextColumn::make('assignee.name')->label('Petugas')->placeholder('Belum ditugaskan'),
-                Tables\Columns\TextColumn::make('latestRound.round')->label('Ronde terakhir'),
-                Tables\Columns\TextColumn::make('created_at')->label('Tanggal ajuan')->dateTime('d M Y H:i')->sortable(),
+                Tables\Columns\TextColumn::make('latestRound.round')->label('Ronde terakhir')->visibleFrom('md'),
+                Tables\Columns\TextColumn::make('created_at')->label('Tanggal ajuan')->dateTime('d M Y H:i')->sortable()->visibleFrom('md'),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('kind')->label('Jenis')

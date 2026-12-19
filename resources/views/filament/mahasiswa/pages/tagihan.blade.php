@@ -37,7 +37,7 @@
                         </x-filament::button>
                     </form>
                 @else
-                    <p class="text-sm text-gray-600 dark:text-gray-300">
+                    <p class="text-sm text-gray-600 dark:text-gray-300" style="overflow-wrap:anywhere">
                         @if ($card['letter'])
                             Surat nomor {{ $card['letter']->full_number }} sudah terbit.
                             @if ($card['letterUrl'])
