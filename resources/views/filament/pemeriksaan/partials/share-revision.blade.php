@@ -1,12 +1,12 @@
 @php($shareUrl = $this->revisionShareUrl())
 @if ($shareUrl)
-    <div class="flex flex-wrap items-center gap-3 rounded-lg bg-warning-50 p-3 text-sm dark:bg-warning-500/10">
-        <a href="{{ $shareUrl }}" target="_blank" rel="noopener" wire:click="notifyRevision"
-           class="fi-btn fi-btn-size-sm fi-color-success inline-flex items-center gap-1 rounded-lg bg-success-600 px-3 py-1.5 font-semibold text-white hover:bg-success-500">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px;margin:0 0 16px;border-radius:8px;background:#fffbeb;">
+        <x-filament::button tag="a" :href="$shareUrl" target="_blank" rel="noopener" wire:click="notifyRevision"
+            color="success" size="sm" icon="heroicon-o-paper-airplane">
             Bagikan lewat WA
-        </a>
+        </x-filament::button>
         @if ($last = $this->lastRevisionNotice())
-            <span class="text-xs text-gray-500">Terakhir diberitahu: {{ $last->format('d M Y H:i') }}</span>
+            <span style="font-size:12px;color:#6b7280;">Terakhir diberitahu: {{ $last->format('d M Y H:i') }}</span>
         @endif
     </div>
 @endif

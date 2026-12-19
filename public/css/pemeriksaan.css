@@ -1,0 +1,18 @@
+/* Kelas utilitas yang dipakai tampilan Pemeriksaan tetapi tidak ada di CSS bawaan Filament. */
+.bg-warning-50{background-color:#fffbeb}
+.text-warning-800{color:#92400e}
+.border-0{border-width:0}
+.h-\[70vh\]{height:70vh}
+.items-baseline{align-items:baseline}
+.mb-3{margin-bottom:.75rem}
+.mt-4{margin-top:1rem}
+.pl-5{padding-left:1.25rem}
+.w-28{width:7rem}
+.uppercase{text-transform:uppercase}
+.ring-gray-950\/5{--tw-ring-color:rgb(3 7 18 / .05)}
+@media (min-width:640px){
+  .sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sm\:col-span-2{grid-column:span 2 / span 2}
+}
+@media (min-width:768px){.md\:gap-4{gap:1rem}}
+@media (min-width:1024px){.lg\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}}

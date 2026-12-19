@@ -7,7 +7,7 @@
 
         <x-filament::section :heading="$card['title']">
             <x-slot name="headerEnd">
-                <x-filament::badge>{{ $card['status'] }}</x-filament::badge>
+                <x-filament::badge :color="$card['statusColor']">{{ $card['status'] }}</x-filament::badge>
             </x-slot>
 
             @if ($card['mode'] === 'ineligible')

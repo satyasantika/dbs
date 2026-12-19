@@ -185,6 +185,7 @@ class Tagihan extends Page implements HasForms
             'kind' => $kind,
             'title' => $kind === ThesisCheckKind::Similarity ? 'Similaritas' : 'Publikasi',
             'status' => $check?->status->label() ?? 'Belum diajukan',
+            'statusColor' => $check?->status->color() ?? 'gray',
             'mode' => $mode,
             'notes' => $mode === 'revision' ? ($round->revision_items ?? []) : [],
             'labels' => ThesisCheckCatalog::requirements($kind),

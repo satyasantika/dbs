@@ -26,4 +26,15 @@ enum ThesisCheckStatus: string
             self::LetterIssued => 'Surat terbit',
         };
     }
+
+    /** Warna lencana Filament untuk status ini. */
+    public function color(): string
+    {
+        return match ($this) {
+            self::Submitted => 'gray',
+            self::InReview => 'info',
+            self::NeedsRevision => 'warning',
+            self::Met, self::LetterIssued => 'success',
+        };
+    }
 }
