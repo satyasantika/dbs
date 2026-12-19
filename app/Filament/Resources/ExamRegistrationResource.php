@@ -359,36 +359,41 @@ class ExamRegistrationResource extends Resource
         ]);
     }
 
-    // table() (halaman daftar resource ini) pakai getCardColumns() — card
-    // grid, khusus dipakai di sini. configureListTable()/getTableColumns()
-    // TIDAK diubah ke mode card karena keduanya dipakai ulang oleh
-    // ExamRegistrationsByDateWidget (tabel ringkas per-tanggal di dashboard)
-    // yang punya CSS `<td>`-nya sendiri dan tetap harus tampil sebagai tabel
-    // biasa, bukan card.
+    // table() (halaman daftar resource ini) berupa tabel biasa dengan
+    // getTableColumns(). getCardColumns() tetap ada karena dipakai
+    // ExamRegistrationsByDateWidget di dashboard.
     public static function table(Table $table): Table
     {
         return $table
-            // ->recordUrl(null): matikan link "klik di mana saja di kartu
-            // untuk edit" bawaan Filament (ListRecords::table() otomatis
-            // set recordUrl ke halaman edit). Kombinasi recordUrl + banyak
-            // kolom Stack sebagai leaf Column ternyata bikin Filament
-            // render <a> pembungkus berulang per kolom (bukan sekali per
-            // baris) di card-grid mode — HTML rusak & layout kartu
-            // berantakan di /admin/exam-registrations. Beranda (halaman
-            // publik) punya struktur Stack yang sama tapi TIDAK kena karena
-            // table di sana tidak pernah punya recordUrl sama sekali.
-            // Navigasi ke edit tetap 1 klik lewat tombol EditAction di
-            // getTableActions().
+            // recordUrl(null): navigasi ke edit lewat tombol EditAction di
+            // getTableActions(), bukan klik di seluruh baris.
             ->recordUrl(null)
-            ->contentGrid([
-                'default' => 1,
-            ])
-            ->columns(static::getCardColumns())
+            ->columns(static::getListColumns())
             ->actions(static::getTableActions())
             ->bulkActions([])
+            ->paginated([10, 25, 50, 100])
+            ->defaultPaginationPageOption(25)
             ->filters(static::getTableFilters())
             ->filtersLayout(Tables\Enums\FiltersLayout::AboveContentCollapsible)
             ->defaultSort('exam_date', 'desc');
+    }
+
+    /**
+     * Kolom tabel daftar: kolom yang sama dengan card/widget, dipipihkan dan
+     * diurutkan Mahasiswa dulu, supaya tanggal, jam, dan ruang satu kolom.
+     *
+     * @return array<int, Tables\Columns\Column>
+     */
+    public static function getListColumns(): array
+    {
+        $byName = collect(static::getCardColumns()[0]->getColumns())
+            ->keyBy(fn (Tables\Columns\Column $column): string => $column->getName());
+
+        $byName['waktu_lokasi']->sortable(['exam_date', 'exam_time']);
+
+        return collect(['student.name', 'examtype.name', 'waktu_lokasi', 'penguji', 'pass_exam'])
+            ->map(fn (string $name): Tables\Columns\Column => $byName[$name])
+            ->all();
     }
 
     public static function configureListTable(Table $table): Table

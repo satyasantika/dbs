@@ -6,7 +6,6 @@ use App\Filament\Concerns\AuthorizesDbsPanelAccess;
 use App\Filament\Resources\SetScoringToExaminerResource\Pages;
 use App\Models\ExamRegistration;
 use App\Models\ExamScore;
-use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -91,57 +90,48 @@ class SetScoringToExaminerResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->contentGrid([
-                'default' => 1,
-            ])
             ->columns([
-                // Dibungkus Layout\Stack — ini yang membuat Filament benar-benar
-                // merender tiap baris sebagai card (hasColumnsLayout()), bukan
-                // cuma ->contentGrid() saja.
-                Tables\Columns\Layout\Stack::make([
-                    Tables\Columns\Layout\Split::make([
-                        Tables\Columns\TextColumn::make('student.name')
-                            ->label('Peserta Ujian')
-                            ->searchable()
-                            ->sortable()
-                            ->weight(\Filament\Support\Enums\FontWeight::Bold)
-                            ->size(Tables\Columns\TextColumn\TextColumnSize::Large),
-                        Tables\Columns\TextColumn::make('examtype.name')
-                            ->label('Ujian')
-                            ->badge()
-                            ->color(fn (ExamRegistration $record) => \App\Enums\ExamTypeCode::tryFrom($record->exam_type_id)?->color() ?? 'gray')
-                            ->icon(fn (ExamRegistration $record) => \App\Enums\ExamTypeCode::tryFrom($record->exam_type_id)?->icon())
-                            ->formatStateUsing(fn (ExamRegistration $record) => \App\Enums\ExamTypeCode::tryFrom($record->exam_type_id)?->label() ?? $record->examtype?->name)
-                            ->sortable()
-                            ->grow(false),
-                    ]),
-                    Tables\Columns\TextColumn::make('exam_schedule')
-                        ->label('Waktu')
-                        ->getStateUsing(function (ExamRegistration $record): string {
-                            $date = $record->exam_date?->translatedFormat('d M Y') ?? '—';
-                            $time = $record->exam_time
-                                ? \Carbon\Carbon::parse($record->exam_time)->format('H:i')
-                                : '—';
+                Tables\Columns\TextColumn::make('student.name')
+                    ->label('Peserta Ujian')
+                    ->searchable()
+                    ->sortable()
+                    ->weight(\Filament\Support\Enums\FontWeight::SemiBold),
+                Tables\Columns\TextColumn::make('examtype.name')
+                    ->label('Ujian')
+                    ->badge()
+                    ->color(fn (ExamRegistration $record) => \App\Enums\ExamTypeCode::tryFrom($record->exam_type_id)?->color() ?? 'gray')
+                    ->icon(fn (ExamRegistration $record) => \App\Enums\ExamTypeCode::tryFrom($record->exam_type_id)?->icon())
+                    ->formatStateUsing(fn (ExamRegistration $record) => \App\Enums\ExamTypeCode::tryFrom($record->exam_type_id)?->label() ?? $record->examtype?->name)
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('exam_schedule')
+                    ->label('Waktu')
+                    ->getStateUsing(function (ExamRegistration $record): string {
+                        $date = $record->exam_date?->translatedFormat('d M Y') ?? '—';
+                        $time = $record->exam_time
+                            ? \Carbon\Carbon::parse($record->exam_time)->format('H:i')
+                            : '—';
 
-                            return "{$date} {$time}";
-                        }),
-                    Tables\Columns\TextColumn::make('penguji')
-                        ->label('Penguji')
-                        ->getStateUsing(fn (ExamRegistration $record): string => ExamRegistrationResource::buildExaminerHtml($record))
-                        ->html()
-                        ->wrap()
-                        ->sortable(false)
-                        ->searchable(
-                            query: function (Builder $query, string $search): Builder {
-                                return $query->where(function ($q) use ($search) {
-                                    foreach (['examiner1', 'examiner2', 'examiner3', 'guide1', 'guide2'] as $rel) {
-                                        $q->orWhereHas($rel, fn ($sq) => $sq->where('name', 'like', "%{$search}%"));
-                                    }
-                                });
-                            }
-                        ),
-                ])->space(2),
+                        return "{$date} {$time}";
+                    })
+                    ->sortable(['exam_date']),
+                Tables\Columns\TextColumn::make('penguji')
+                    ->label('Penguji')
+                    ->getStateUsing(fn (ExamRegistration $record): string => ExamRegistrationResource::buildExaminerHtml($record))
+                    ->html()
+                    ->wrap()
+                    ->sortable(false)
+                    ->searchable(
+                        query: function (Builder $query, string $search): Builder {
+                            return $query->where(function ($q) use ($search) {
+                                foreach (['examiner1', 'examiner2', 'examiner3', 'guide1', 'guide2'] as $rel) {
+                                    $q->orWhereHas($rel, fn ($sq) => $sq->where('name', 'like', "%{$search}%"));
+                                }
+                            });
+                        }
+                    ),
             ])
+            ->paginated([10, 25, 50, 100])
+            ->defaultPaginationPageOption(25)
             ->filters([
                 Tables\Filters\SelectFilter::make('exam_type_id')
                     ->label('Jenis Ujian')
@@ -165,15 +155,15 @@ class SetScoringToExaminerResource extends Resource
                         ->requiresConfirmation()
                         ->modalHeading('Set jadwal ke penguji')
                         ->modalDescription(fn (Collection $records): string => 'Yakin akan set '
-                            . $records->count()
-                            . ' ujian? Data para penguji akan ditambahkan ke sistem penilaian.')
+                            .$records->count()
+                            .' ujian? Data para penguji akan ditambahkan ke sistem penilaian.')
                         ->action(function (Collection $records): void {
                             $records->each(fn (ExamRegistration $record) => static::assignExaminerScores($record));
 
                             Notification::make()
                                 ->success()
                                 ->title('Data para penguji telah ditambahkan')
-                                ->body($records->count() . ' ujian berhasil diset ke penguji.')
+                                ->body($records->count().' ujian berhasil diset ke penguji.')
                                 ->send();
                         }),
                 ]),
@@ -192,7 +182,7 @@ class SetScoringToExaminerResource extends Resource
             ['user_id' => $record->guide1_id, 'examiner_order' => 4],
             ['user_id' => $record->guide2_id, 'examiner_order' => 5],
         ] as $slot) {
-            if (!$slot['user_id']) {
+            if (! $slot['user_id']) {
                 continue;
             }
 
