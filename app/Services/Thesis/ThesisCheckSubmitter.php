@@ -63,6 +63,11 @@ class ThesisCheckSubmitter
                 ]);
             }
             $required = array_keys($latest->revision_items ?? []);
+            if ($required === []) {
+                throw ValidationException::withMessages([
+                    'kind' => 'Tidak ada berkas yang diminta revisi.',
+                ]);
+            }
         }
 
         $this->validateFiles($labels, $required, $files);
@@ -92,8 +97,17 @@ class ThesisCheckSubmitter
             ];
         }
 
-        return DB::transaction(function () use ($student, $kind, $basePath, $stored, $meta) {
+        $this->beforePersist();
+
+        return DB::transaction(function () use ($student, $kind, $basePath, $stored, $meta, $number) {
             $check = $this->lockedCheck($student, $kind, $basePath);
+
+            $current = $check->rounds()->orderByDesc('round')->first();
+            if ((int) $current?->round !== $number - 1 || ($current !== null && $current->decision !== 'revision')) {
+                throw ValidationException::withMessages([
+                    'kind' => 'Status pemeriksaan berubah. Muat ulang halaman lalu coba lagi.',
+                ]);
+            }
 
             $previous = $check->status;
             $round = $check->rounds()->create([
@@ -116,6 +130,9 @@ class ThesisCheckSubmitter
             return $round->setRelation('check', $check);
         });
     }
+
+    /** Titik sambung antara validasi dan penyimpanan (dipakai tes). */
+    protected function beforePersist(): void {}
 
     private function lockedCheck(User $student, ThesisCheckKind $kind, array $basePath): ThesisCheck
     {

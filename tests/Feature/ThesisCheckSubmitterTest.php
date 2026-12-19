@@ -289,4 +289,42 @@ class ThesisCheckSubmitterTest extends TestCase
         );
         $this->assertSame(0, ThesisCheck::count());
     }
+
+    public function test_revision_without_flagged_items_rejected(): void
+    {
+        $student = $this->student();
+        $first = $this->submitter()->submit($student, ThesisCheckKind::Similarity, [], $this->files(ThesisCheckKind::Similarity));
+        $this->decide($first, 'revision', []);
+        $this->drive->uploads = [];
+
+        $this->assertErrorKey(
+            fn () => $this->submitter()->submit($student, ThesisCheckKind::Similarity, [], []),
+            'kind',
+        );
+        $this->assertSame(1, ThesisCheckRound::count());
+    }
+
+    public function test_state_change_between_validation_and_transaction_rejected(): void
+    {
+        $student = $this->student();
+        $first = $this->submitter()->submit($student, ThesisCheckKind::Similarity, [], $this->files(ThesisCheckKind::Similarity));
+        $this->decide($first, 'revision', ['bab_2' => 'perbaiki']);
+
+        $racing = new class($this->drive, app(\App\Services\Thesis\ThesisCheckEligibility::class)) extends ThesisCheckSubmitter
+        {
+            public ?\Closure $hook = null;
+
+            protected function beforePersist(): void
+            {
+                ($this->hook)();
+            }
+        };
+        $racing->hook = fn () => $first->check->rounds()->create(['round' => 2, 'files' => []]);
+
+        $this->assertErrorKey(
+            fn () => $racing->submit($student, ThesisCheckKind::Similarity, [], $this->files(ThesisCheckKind::Similarity, ['bab_2'])),
+            'kind',
+        );
+        $this->assertSame(2, ThesisCheckRound::count());
+    }
 }
