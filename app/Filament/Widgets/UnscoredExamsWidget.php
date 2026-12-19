@@ -44,7 +44,7 @@ class UnscoredExamsWidget extends BaseWidget
                             ->icon(fn (ExamScore $record) => \App\Enums\ExamTypeCode::tryFrom($record->registration?->exam_type_id)?->icon())
                             ->formatStateUsing(fn (ExamScore $record) => \App\Enums\ExamTypeCode::tryFrom($record->registration?->exam_type_id)?->label() ?? $record->registration?->examtype?->name)
                             ->grow(false),
-                    ]),
+                    ])->from('md'),
                     Tables\Columns\Layout\Split::make([
                         Tables\Columns\TextColumn::make('registration.student.name')
                             ->label('Peserta Ujian')
@@ -54,7 +54,7 @@ class UnscoredExamsWidget extends BaseWidget
                             ->label('Tanggal Ujian')
                             ->date('d M Y')
                             ->sortable(),
-                    ]),
+                    ])->from('md'),
                 ])->space(2),
             ])
             ->actions([

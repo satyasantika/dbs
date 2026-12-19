@@ -26,7 +26,6 @@ class GuideExaminerResource extends Resource
 
     protected static ?string $model = GuideExaminer::class;
 
-
     protected static ?string $navigationGroup = 'Manajemen Ujian';
 
     protected static ?string $navigationIcon = 'heroicon-o-user-group';
@@ -116,148 +115,148 @@ class GuideExaminerResource extends Resource
                     ->schema([
                         Forms\Components\Section::make('Pembimbing')
                             ->columnSpan(1)
-                    ->description('Gunakan ikon ⇅ di samping field untuk menukar Pembimbing 1 dan 2.')
-                    ->schema([
-                        Forms\Components\Select::make('guide1_id')
-                            ->label('Pembimbing 1')
-                            ->options(fn (Get $get): array => $lecturerOptions($get, 'guide1_id'))
-                            ->searchable()
-                            ->live()
-                            ->nullable()
-                            ->afterStateUpdated($migrateChiefWhenSlotChanges)
-                            ->hintActions([
-                                Forms\Components\Actions\Action::make('swap_guides_from_1')
-                                    ->label('Tukar')
-                                    ->tooltip('Tukar Pembimbing 1 dan 2')
-                                    ->icon('heroicon-m-arrows-up-down')
-                                    ->color('gray')
-                                    ->action(function (Set $set, Get $get): void {
-                                        [$a, $b] = [$get('guide1_id'), $get('guide2_id')];
-                                        $set('guide1_id', $b);
-                                        $set('guide2_id', $a);
-                                    }),
-                            ]),
-                        Forms\Components\Select::make('guide2_id')
-                            ->label('Pembimbing 2')
-                            ->options(fn (Get $get): array => $lecturerOptions($get, 'guide2_id'))
-                            ->searchable()
-                            ->live()
-                            ->nullable()
-                            ->afterStateUpdated($migrateChiefWhenSlotChanges)
-                            ->hintActions([
-                                Forms\Components\Actions\Action::make('swap_guides_from_2')
-                                    ->label('Tukar')
-                                    ->tooltip('Tukar Pembimbing 1 dan 2')
-                                    ->icon('heroicon-m-arrows-up-down')
-                                    ->color('gray')
-                                    ->action(function (Set $set, Get $get): void {
-                                        [$a, $b] = [$get('guide1_id'), $get('guide2_id')];
-                                        $set('guide1_id', $b);
-                                        $set('guide2_id', $a);
-                                    }),
-                            ]),
-                    ])->columns(1),
+                            ->description('Gunakan ikon ⇅ di samping field untuk menukar Pembimbing 1 dan 2.')
+                            ->schema([
+                                Forms\Components\Select::make('guide1_id')
+                                    ->label('Pembimbing 1')
+                                    ->options(fn (Get $get): array => $lecturerOptions($get, 'guide1_id'))
+                                    ->searchable()
+                                    ->live()
+                                    ->nullable()
+                                    ->afterStateUpdated($migrateChiefWhenSlotChanges)
+                                    ->hintActions([
+                                        Forms\Components\Actions\Action::make('swap_guides_from_1')
+                                            ->label('Tukar')
+                                            ->tooltip('Tukar Pembimbing 1 dan 2')
+                                            ->icon('heroicon-m-arrows-up-down')
+                                            ->color('gray')
+                                            ->action(function (Set $set, Get $get): void {
+                                                [$a, $b] = [$get('guide1_id'), $get('guide2_id')];
+                                                $set('guide1_id', $b);
+                                                $set('guide2_id', $a);
+                                            }),
+                                    ]),
+                                Forms\Components\Select::make('guide2_id')
+                                    ->label('Pembimbing 2')
+                                    ->options(fn (Get $get): array => $lecturerOptions($get, 'guide2_id'))
+                                    ->searchable()
+                                    ->live()
+                                    ->nullable()
+                                    ->afterStateUpdated($migrateChiefWhenSlotChanges)
+                                    ->hintActions([
+                                        Forms\Components\Actions\Action::make('swap_guides_from_2')
+                                            ->label('Tukar')
+                                            ->tooltip('Tukar Pembimbing 1 dan 2')
+                                            ->icon('heroicon-m-arrows-up-down')
+                                            ->color('gray')
+                                            ->action(function (Set $set, Get $get): void {
+                                                [$a, $b] = [$get('guide1_id'), $get('guide2_id')];
+                                                $set('guide1_id', $b);
+                                                $set('guide2_id', $a);
+                                            }),
+                                    ]),
+                            ])->columns(1),
 
                         Forms\Components\Section::make('Penguji')
                             ->columnSpan(1)
-                    ->description('Tombol ↑/↓ untuk menyusun ulang urutan. Tombol "Set Ketua" untuk menetapkan Ketua Penguji.')
-                    ->schema([
-                        Forms\Components\Hidden::make('chief_id'),
+                            ->description('Tombol ↑/↓ untuk menyusun ulang urutan. Tombol "Set Ketua" untuk menetapkan Ketua Penguji.')
+                            ->schema([
+                                Forms\Components\Hidden::make('chief_id'),
 
-                        Forms\Components\Select::make('examiner1_id')
-                            ->label(fn (Get $get) => $get('chief_id') && $get('chief_id') == $get('examiner1_id')
-                                ? new HtmlString('Penguji 1 <span class="inline-flex items-center rounded-full bg-success-100 px-2 py-0.5 text-xs font-semibold text-success-700">★ Ketua</span>')
-                                : 'Penguji 1')
-                            ->options(fn (Get $get): array => $lecturerOptions($get, 'examiner1_id'))
-                            ->searchable()
-                            ->live()
-                            ->nullable()
-                            ->afterStateUpdated($migrateChiefWhenSlotChanges)
-                            ->hintActions([
-                                Forms\Components\Actions\Action::make('set_chief_1')
-                                    ->label('Set Ketua')
-                                    ->icon('heroicon-m-star')
-                                    ->color('warning')
-                                    ->hidden(fn (Get $get) => $get('chief_id') && $get('chief_id') == $get('examiner1_id'))
-                                    ->action(fn (Set $set, Get $get) => $set('chief_id', $get('examiner1_id'))),
-                                Forms\Components\Actions\Action::make('swap_down_1')
-                                    ->label('↓')
-                                    ->tooltip('Tukar dengan Penguji 2')
-                                    ->icon('heroicon-m-arrow-down')
-                                    ->color('gray')
-                                    ->action(function (Set $set, Get $get): void {
-                                        [$a, $b] = [$get('examiner1_id'), $get('examiner2_id')];
-                                        $set('examiner1_id', $b);
-                                        $set('examiner2_id', $a);
-                                    }),
-                            ]),
+                                Forms\Components\Select::make('examiner1_id')
+                                    ->label(fn (Get $get) => $get('chief_id') && $get('chief_id') == $get('examiner1_id')
+                                        ? new HtmlString('Penguji 1 <span class="inline-flex items-center rounded-full bg-success-100 px-2 py-0.5 text-xs font-semibold text-success-700">★ Ketua</span>')
+                                        : 'Penguji 1')
+                                    ->options(fn (Get $get): array => $lecturerOptions($get, 'examiner1_id'))
+                                    ->searchable()
+                                    ->live()
+                                    ->nullable()
+                                    ->afterStateUpdated($migrateChiefWhenSlotChanges)
+                                    ->hintActions([
+                                        Forms\Components\Actions\Action::make('set_chief_1')
+                                            ->label('Set Ketua')
+                                            ->icon('heroicon-m-star')
+                                            ->color('warning')
+                                            ->hidden(fn (Get $get) => $get('chief_id') && $get('chief_id') == $get('examiner1_id'))
+                                            ->action(fn (Set $set, Get $get) => $set('chief_id', $get('examiner1_id'))),
+                                        Forms\Components\Actions\Action::make('swap_down_1')
+                                            ->label('↓')
+                                            ->tooltip('Tukar dengan Penguji 2')
+                                            ->icon('heroicon-m-arrow-down')
+                                            ->color('gray')
+                                            ->action(function (Set $set, Get $get): void {
+                                                [$a, $b] = [$get('examiner1_id'), $get('examiner2_id')];
+                                                $set('examiner1_id', $b);
+                                                $set('examiner2_id', $a);
+                                            }),
+                                    ]),
 
-                        Forms\Components\Select::make('examiner2_id')
-                            ->label(fn (Get $get) => $get('chief_id') && $get('chief_id') == $get('examiner2_id')
-                                ? new HtmlString('Penguji 2 <span class="inline-flex items-center rounded-full bg-success-100 px-2 py-0.5 text-xs font-semibold text-success-700">★ Ketua</span>')
-                                : 'Penguji 2')
-                            ->options(fn (Get $get): array => $lecturerOptions($get, 'examiner2_id'))
-                            ->searchable()
-                            ->live()
-                            ->nullable()
-                            ->afterStateUpdated($migrateChiefWhenSlotChanges)
-                            ->hintActions([
-                                Forms\Components\Actions\Action::make('set_chief_2')
-                                    ->label('Set Ketua')
-                                    ->icon('heroicon-m-star')
-                                    ->color('warning')
-                                    ->hidden(fn (Get $get) => $get('chief_id') && $get('chief_id') == $get('examiner2_id'))
-                                    ->action(fn (Set $set, Get $get) => $set('chief_id', $get('examiner2_id'))),
-                                Forms\Components\Actions\Action::make('swap_up_2')
-                                    ->label('↑')
-                                    ->tooltip('Tukar dengan Penguji 1')
-                                    ->icon('heroicon-m-arrow-up')
-                                    ->color('gray')
-                                    ->action(function (Set $set, Get $get): void {
-                                        [$a, $b] = [$get('examiner1_id'), $get('examiner2_id')];
-                                        $set('examiner1_id', $b);
-                                        $set('examiner2_id', $a);
-                                    }),
-                                Forms\Components\Actions\Action::make('swap_down_2')
-                                    ->label('↓')
-                                    ->tooltip('Tukar dengan Penguji 3')
-                                    ->icon('heroicon-m-arrow-down')
-                                    ->color('gray')
-                                    ->action(function (Set $set, Get $get): void {
-                                        [$a, $b] = [$get('examiner2_id'), $get('examiner3_id')];
-                                        $set('examiner2_id', $b);
-                                        $set('examiner3_id', $a);
-                                    }),
-                            ]),
+                                Forms\Components\Select::make('examiner2_id')
+                                    ->label(fn (Get $get) => $get('chief_id') && $get('chief_id') == $get('examiner2_id')
+                                        ? new HtmlString('Penguji 2 <span class="inline-flex items-center rounded-full bg-success-100 px-2 py-0.5 text-xs font-semibold text-success-700">★ Ketua</span>')
+                                        : 'Penguji 2')
+                                    ->options(fn (Get $get): array => $lecturerOptions($get, 'examiner2_id'))
+                                    ->searchable()
+                                    ->live()
+                                    ->nullable()
+                                    ->afterStateUpdated($migrateChiefWhenSlotChanges)
+                                    ->hintActions([
+                                        Forms\Components\Actions\Action::make('set_chief_2')
+                                            ->label('Set Ketua')
+                                            ->icon('heroicon-m-star')
+                                            ->color('warning')
+                                            ->hidden(fn (Get $get) => $get('chief_id') && $get('chief_id') == $get('examiner2_id'))
+                                            ->action(fn (Set $set, Get $get) => $set('chief_id', $get('examiner2_id'))),
+                                        Forms\Components\Actions\Action::make('swap_up_2')
+                                            ->label('↑')
+                                            ->tooltip('Tukar dengan Penguji 1')
+                                            ->icon('heroicon-m-arrow-up')
+                                            ->color('gray')
+                                            ->action(function (Set $set, Get $get): void {
+                                                [$a, $b] = [$get('examiner1_id'), $get('examiner2_id')];
+                                                $set('examiner1_id', $b);
+                                                $set('examiner2_id', $a);
+                                            }),
+                                        Forms\Components\Actions\Action::make('swap_down_2')
+                                            ->label('↓')
+                                            ->tooltip('Tukar dengan Penguji 3')
+                                            ->icon('heroicon-m-arrow-down')
+                                            ->color('gray')
+                                            ->action(function (Set $set, Get $get): void {
+                                                [$a, $b] = [$get('examiner2_id'), $get('examiner3_id')];
+                                                $set('examiner2_id', $b);
+                                                $set('examiner3_id', $a);
+                                            }),
+                                    ]),
 
-                        Forms\Components\Select::make('examiner3_id')
-                            ->label(fn (Get $get) => $get('chief_id') && $get('chief_id') == $get('examiner3_id')
-                                ? new HtmlString('Penguji 3 <span class="inline-flex items-center rounded-full bg-success-100 px-2 py-0.5 text-xs font-semibold text-success-700">★ Ketua</span>')
-                                : 'Penguji 3')
-                            ->options(fn (Get $get): array => $lecturerOptions($get, 'examiner3_id'))
-                            ->searchable()
-                            ->live()
-                            ->nullable()
-                            ->afterStateUpdated($migrateChiefWhenSlotChanges)
-                            ->hintActions([
-                                Forms\Components\Actions\Action::make('set_chief_3')
-                                    ->label('Set Ketua')
-                                    ->icon('heroicon-m-star')
-                                    ->color('warning')
-                                    ->hidden(fn (Get $get) => $get('chief_id') && $get('chief_id') == $get('examiner3_id'))
-                                    ->action(fn (Set $set, Get $get) => $set('chief_id', $get('examiner3_id'))),
-                                Forms\Components\Actions\Action::make('swap_up_3')
-                                    ->label('↑')
-                                    ->tooltip('Tukar dengan Penguji 2')
-                                    ->icon('heroicon-m-arrow-up')
-                                    ->color('gray')
-                                    ->action(function (Set $set, Get $get): void {
-                                        [$a, $b] = [$get('examiner2_id'), $get('examiner3_id')];
-                                        $set('examiner2_id', $b);
-                                        $set('examiner3_id', $a);
-                                    }),
-                            ]),
-                    ])->columns(1),
+                                Forms\Components\Select::make('examiner3_id')
+                                    ->label(fn (Get $get) => $get('chief_id') && $get('chief_id') == $get('examiner3_id')
+                                        ? new HtmlString('Penguji 3 <span class="inline-flex items-center rounded-full bg-success-100 px-2 py-0.5 text-xs font-semibold text-success-700">★ Ketua</span>')
+                                        : 'Penguji 3')
+                                    ->options(fn (Get $get): array => $lecturerOptions($get, 'examiner3_id'))
+                                    ->searchable()
+                                    ->live()
+                                    ->nullable()
+                                    ->afterStateUpdated($migrateChiefWhenSlotChanges)
+                                    ->hintActions([
+                                        Forms\Components\Actions\Action::make('set_chief_3')
+                                            ->label('Set Ketua')
+                                            ->icon('heroicon-m-star')
+                                            ->color('warning')
+                                            ->hidden(fn (Get $get) => $get('chief_id') && $get('chief_id') == $get('examiner3_id'))
+                                            ->action(fn (Set $set, Get $get) => $set('chief_id', $get('examiner3_id'))),
+                                        Forms\Components\Actions\Action::make('swap_up_3')
+                                            ->label('↑')
+                                            ->tooltip('Tukar dengan Penguji 2')
+                                            ->icon('heroicon-m-arrow-up')
+                                            ->color('gray')
+                                            ->action(function (Set $set, Get $get): void {
+                                                [$a, $b] = [$get('examiner2_id'), $get('examiner3_id')];
+                                                $set('examiner2_id', $b);
+                                                $set('examiner3_id', $a);
+                                            }),
+                                    ]),
+                            ])->columns(1),
                     ])
                     ->columns([
                         'default' => 1,
@@ -297,66 +296,54 @@ class GuideExaminerResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->contentGrid([
-                'default' => 1,
-            ])
             ->columns([
-                // Dibungkus Layout\Stack — ini yang membuat Filament benar-benar
-                // merender tiap baris sebagai card (hasColumnsLayout()), bukan
-                // cuma ->contentGrid() saja.
-                Tables\Columns\Layout\Stack::make([
-                    Tables\Columns\Layout\Split::make([
-                        Tables\Columns\TextColumn::make('student.name')
-                            ->label('Mahasiswa')
-                            ->searchable()
-                            ->sortable()
-                            ->weight(\Filament\Support\Enums\FontWeight::Bold)
-                            ->size(Tables\Columns\TextColumn\TextColumnSize::Large),
-                        Tables\Columns\TextColumn::make('year_generation')
-                            ->label('Angkatan')
-                            ->badge()
-                            ->color('gray')
-                            ->sortable()
-                            ->grow(false),
-                    ]),
-                    Tables\Columns\Layout\Split::make([
-                        Tables\Columns\TextColumn::make('guide1.name')
-                            ->label('Pembimbing 1')
-                            ->searchable(),
-                        Tables\Columns\TextColumn::make('guide2.name')
-                            ->label('Pembimbing 2')
-                            ->searchable(),
-                    ]),
-                    Tables\Columns\TextColumn::make('jadwal_ujian')
-                        ->label('Jadwal Ujian')
-                        ->getStateUsing(function (GuideExaminer $record): ?string {
-                            $schedule = static::buildExamScheduleHtml($record);
+                Tables\Columns\TextColumn::make('student.name')
+                    ->label('Mahasiswa')
+                    ->searchable()
+                    ->sortable()
+                    ->weight(\Filament\Support\Enums\FontWeight::SemiBold),
+                Tables\Columns\TextColumn::make('year_generation')
+                    ->label('Angkatan')
+                    ->badge()
+                    ->color('gray')
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('guide1.name')
+                    ->label('Pembimbing 1')
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('guide2.name')
+                    ->label('Pembimbing 2')
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('jadwal_ujian')
+                    ->label('Jadwal Ujian')
+                    ->getStateUsing(function (GuideExaminer $record): ?string {
+                        $schedule = static::buildExamScheduleHtml($record);
 
-                            return filled($schedule) ? $schedule : null;
-                        })
-                        ->html()
-                        ->wrap()
-                        ->placeholder('—'),
-                    Tables\Columns\TextColumn::make('proposal_date')
-                        ->sortable()
-                        ->toggleable(isToggledHiddenByDefault: true),
-                    Tables\Columns\TextColumn::make('seminar_date')
-                        ->sortable()
-                        ->toggleable(isToggledHiddenByDefault: true),
-                    Tables\Columns\TextColumn::make('thesis_date')
-                        ->sortable()
-                        ->toggleable(isToggledHiddenByDefault: true),
-                    Tables\Columns\TextColumn::make('examiner1.name')
-                        ->label('Penguji 1')
-                        ->toggleable(isToggledHiddenByDefault: true),
-                    Tables\Columns\TextColumn::make('examiner2.name')
-                        ->label('Penguji 2')
-                        ->toggleable(isToggledHiddenByDefault: true),
-                    Tables\Columns\TextColumn::make('examiner3.name')
-                        ->label('Penguji 3')
-                        ->toggleable(isToggledHiddenByDefault: true),
-                ])->space(2),
+                        return filled($schedule) ? $schedule : null;
+                    })
+                    ->html()
+                    ->wrap()
+                    ->placeholder('—'),
+                Tables\Columns\TextColumn::make('proposal_date')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('seminar_date')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('thesis_date')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('examiner1.name')
+                    ->label('Penguji 1')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('examiner2.name')
+                    ->label('Penguji 2')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('examiner3.name')
+                    ->label('Penguji 3')
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
+            ->paginated([10, 25, 50, 100])
+            ->defaultPaginationPageOption(25)
             ->filters([
                 Tables\Filters\SelectFilter::make('year_generation')
                     ->label('Angkatan')

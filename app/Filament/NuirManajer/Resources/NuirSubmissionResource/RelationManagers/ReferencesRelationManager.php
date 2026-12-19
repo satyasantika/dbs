@@ -44,7 +44,7 @@ class ReferencesRelationManager extends RelationManager
                                 false, 0, '0' => 'danger',
                                 default => 'gray',
                             }),
-                    ]),
+                    ])->from('md'),
                     Tables\Columns\TextColumn::make('ref_note')->label('Catatan')->wrap(),
                 ])->space(2),
             ])

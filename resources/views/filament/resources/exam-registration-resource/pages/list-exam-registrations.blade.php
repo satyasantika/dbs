@@ -50,6 +50,7 @@
 
             .fi-resource-exam-registrations .fi-ta-actions {
                 max-width: none;
+                flex-wrap: nowrap;
             }
         }
     </style>

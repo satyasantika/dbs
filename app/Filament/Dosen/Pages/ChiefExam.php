@@ -76,7 +76,7 @@ class ChiefExam extends Page implements HasTable
                             ->trueColor('success')
                             ->falseColor('danger')
                             ->grow(false),
-                    ]),
+                    ])->from('md'),
                     Tables\Columns\Layout\Split::make([
                         Tables\Columns\TextColumn::make('student.username')
                             ->label('NIM')
@@ -87,7 +87,7 @@ class ChiefExam extends Page implements HasTable
                             ->color(fn (ExamRegistration $record) => \App\Enums\ExamTypeCode::tryFrom($record->exam_type_id)?->color() ?? 'gray')
                             ->icon(fn (ExamRegistration $record) => \App\Enums\ExamTypeCode::tryFrom($record->exam_type_id)?->icon())
                             ->formatStateUsing(fn (ExamRegistration $record) => \App\Enums\ExamTypeCode::tryFrom($record->exam_type_id)?->label() ?? $record->examtype?->name),
-                    ]),
+                    ])->from('md'),
                     Tables\Columns\Layout\Split::make([
                         Tables\Columns\TextColumn::make('exam_date')
                             ->label('Tanggal Ujian')
@@ -99,7 +99,7 @@ class ChiefExam extends Page implements HasTable
                         Tables\Columns\TextColumn::make('room')
                             ->label('Ruang')
                             ->placeholder('-'),
-                    ]),
+                    ])->from('md'),
                 ])->space(2),
             ])
             ->actions([

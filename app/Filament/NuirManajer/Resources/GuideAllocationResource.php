@@ -93,7 +93,7 @@ class GuideAllocationResource extends Resource
                             ->label('Aktif')
                             ->boolean()
                             ->grow(false),
-                    ]),
+                    ])->from('md'),
                     Tables\Columns\Layout\Split::make([
                         // ->prefix() dipakai karena mode card tidak menampilkan
                         // header kolom seperti tabel — tanpa ini angka Kuota/
@@ -110,7 +110,7 @@ class GuideAllocationResource extends Resource
                         Tables\Columns\TextColumn::make('guide2_filled')
                             ->label('Terisi P2')
                             ->prefix('Terisi P2: '),
-                    ]),
+                    ])->from('md'),
                 ])->space(2),
             ])
             ->filters([

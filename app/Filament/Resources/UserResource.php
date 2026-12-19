@@ -9,8 +9,8 @@ use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
-use Filament\Tables\Table;
 use Filament\Tables\Actions\Action;
+use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -133,53 +133,40 @@ class UserResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->contentGrid([
-                'default' => 1,
-            ])
             ->columns([
-                // Dibungkus Layout\Stack — ini yang membuat Filament benar-benar
-                // merender tiap baris sebagai card (hasColumnsLayout()), bukan
-                // cuma ->contentGrid() saja (itu cuma mengatur lebar kolom grid,
-                // tanpa Stack tabelnya tetap <table> biasa).
-                Tables\Columns\Layout\Stack::make([
-                    Tables\Columns\Layout\Split::make([
-                        Tables\Columns\TextColumn::make('name')
-                            ->label('Nama')
-                            ->searchable()
-                            ->sortable()
-                            ->weight(\Filament\Support\Enums\FontWeight::Bold)
-                            ->size(Tables\Columns\TextColumn\TextColumnSize::Large),
-                        Tables\Columns\TextColumn::make('username')
-                            ->label('Username / NIM')
-                            ->searchable()
-                            ->sortable()
-                            ->badge()
-                            ->color('gray')
-                            ->grow(false),
-                    ]),
-                    Tables\Columns\TextColumn::make('email')
-                        ->label('Email')
-                        ->searchable()
-                        ->color('gray'),
-                    Tables\Columns\TextColumn::make('roles.name')
-                        ->label('Role')
-                        ->badge()
-                        ->separator(', '),
-                    Tables\Columns\TextColumn::make('permissions.name')
-                        ->label('Izin langsung')
-                        ->badge()
-                        ->separator(', ')
-                        ->limitList(5)
-                        ->toggleable(isToggledHiddenByDefault: true),
-                    Tables\Columns\TextColumn::make('gender')
-                        ->label('Kelamin')
-                        ->formatStateUsing(fn ($state) => match($state) {
-                            'L' => 'Laki-laki',
-                            'P' => 'Perempuan',
-                            default => '-',
-                        }),
-                ])->space(2),
+                Tables\Columns\TextColumn::make('name')
+                    ->label('Nama')
+                    ->description(fn (User $record): ?string => $record->email)
+                    ->searchable(['name', 'email'])
+                    ->sortable()
+                    ->weight(\Filament\Support\Enums\FontWeight::SemiBold),
+                Tables\Columns\TextColumn::make('username')
+                    ->label('Username / NIM')
+                    ->searchable()
+                    ->sortable()
+                    ->badge()
+                    ->color('gray'),
+                Tables\Columns\TextColumn::make('roles.name')
+                    ->label('Role')
+                    ->badge()
+                    ->separator(', '),
+                Tables\Columns\TextColumn::make('gender')
+                    ->label('Kelamin')
+                    ->formatStateUsing(fn ($state) => match ($state) {
+                        'L' => 'Laki-laki',
+                        'P' => 'Perempuan',
+                        default => '-',
+                    })
+                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('permissions.name')
+                    ->label('Izin langsung')
+                    ->badge()
+                    ->separator(', ')
+                    ->limitList(5)
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
+            ->paginated([10, 25, 50, 100])
+            ->defaultPaginationPageOption(25)
             ->filters([
                 Tables\Filters\SelectFilter::make('roles')
                     ->label('Role')
@@ -203,8 +190,7 @@ class UserResource extends Resource
                     ->hidden(fn (User $record): bool => $record->hasRole('admin')),
                 Tables\Actions\DeleteAction::make()
                     ->iconButton()
-                    ->hidden(fn (User $record): bool =>
-                        $record->hasRole('admin') || static::isUserInUse($record)
+                    ->hidden(fn (User $record): bool => $record->hasRole('admin') || static::isUserInUse($record)
                     ),
             ])
             ->bulkActions([

@@ -94,7 +94,7 @@ class GuideQuotaRecap extends Page implements HasTable
                             ->badge()
                             ->prefix('Sisa P1: ')
                             ->color(fn ($state) => $state > 0 ? 'success' : 'danger'),
-                    ]),
+                    ])->from('md'),
                     Tables\Columns\Layout\Split::make([
                         Tables\Columns\TextColumn::make('guide2_quota')->label('Kuota P2')->prefix('Kuota P2: '),
                         Tables\Columns\TextColumn::make('guide2_filled')->label('Terisi P2')->prefix('Terisi P2: '),
@@ -104,7 +104,7 @@ class GuideQuotaRecap extends Page implements HasTable
                             ->badge()
                             ->prefix('Sisa P2: ')
                             ->color(fn ($state) => $state > 0 ? 'success' : 'danger'),
-                    ]),
+                    ])->from('md'),
                 ])->space(2),
             ])
             ->defaultSort('lecture.name')

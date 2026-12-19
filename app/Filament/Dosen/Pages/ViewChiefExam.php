@@ -100,7 +100,7 @@ class ViewChiefExam extends Page implements HasTable
                             ->badge()
                             ->color(fn (?string $state): string => filled($state) ? 'primary' : 'danger')
                             ->grow(false),
-                    ]),
+                    ])->from('md'),
                     Tables\Columns\Layout\Split::make([
                         Tables\Columns\IconColumn::make('revision')
                             ->label('Revisi')
@@ -116,7 +116,7 @@ class ViewChiefExam extends Page implements HasTable
                             ->falseIcon('heroicon-o-x-circle')
                             ->trueColor('success')
                             ->falseColor('danger'),
-                    ]),
+                    ])->from('md'),
                 ])->space(2),
             ])
             ->actions([

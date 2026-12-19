@@ -111,6 +111,7 @@ class UnscoredScoring extends Page implements HasTable
                 View::make('filament.dosen.pages.unscored-scoring-card'),
             ])
             ->contentGrid([
+                'default' => 1,
                 'md' => 2,
                 'xl' => 3,
             ])

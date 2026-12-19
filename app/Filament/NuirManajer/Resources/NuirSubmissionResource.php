@@ -70,12 +70,12 @@ class NuirSubmissionResource extends Resource
                             ->label('Status')
                             ->badge()
                             ->grow(false),
-                    ]),
+                    ])->from('md'),
                     Tables\Columns\Layout\Split::make([
                         Tables\Columns\TextColumn::make('year_generation')->label('Angkatan')->sortable(),
                         Tables\Columns\TextColumn::make('version')->label('Versi')->sortable(),
                         Tables\Columns\TextColumn::make('updated_at')->label('Diperbarui')->since()->sortable(),
-                    ]),
+                    ])->from('md'),
                     Tables\Columns\SelectColumn::make('assignment.validator_id')
                         ->label('Validator')
                         ->placeholder('Belum ditugaskan')

@@ -57,7 +57,7 @@ class NuirSettingResource extends Resource
                             ->size(Tables\Columns\TextColumn\TextColumnSize::Large),
                         Tables\Columns\TextColumn::make('stage')->label('Tahap')->sortable()->badge(),
                         Tables\Columns\IconColumn::make('active')->label('Aktif')->boolean()->grow(false),
-                    ]),
+                    ])->from('md'),
                     Tables\Columns\Layout\Split::make([
                         // ->prefix() dipakai karena mode card tidak menampilkan
                         // header kolom seperti tabel.
@@ -65,7 +65,7 @@ class NuirSettingResource extends Resource
                         Tables\Columns\TextColumn::make('max_references')->label('Max Ref')->prefix('Max Ref: '),
                         Tables\Columns\TextColumn::make('min_words_novelty')->label('Min N')->placeholder('—')->prefix('Min N: '),
                         Tables\Columns\TextColumn::make('max_words_novelty')->label('Max N')->placeholder('—')->prefix('Max N: '),
-                    ]),
+                    ])->from('md'),
                 ])->space(2),
             ])
             ->actions([
