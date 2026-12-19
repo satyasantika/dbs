@@ -1,0 +1,33 @@
+<?php
+
+return [
+    // Angkatan paling awal yang ditagih pemeriksaan similaritas dan publikasi.
+    'start_year' => 2020,
+
+    // Batas ukuran satu berkas unggahan (KB).
+    'max_file_kb' => 20480,
+
+    // Lewat berapa hari sejak diajukan, pemeriksaan dianggap terlambat.
+    'overdue_days' => 3,
+
+    // Ambang similaritas maksimum per bab (persen).
+    'thresholds' => [
+        1 => 35,
+        2 => 45,
+        3 => 35,
+        4 => 35,
+        5 => 30,
+    ],
+
+    'letters' => [
+        'codes' => [
+            'similarity' => 'Sim.Index/DBS/P.Mat/FKIP/UN.58',
+            'publication' => 'Pub/DBS/P.Mat/FKIP/UN.58',
+        ],
+        // Angka awal nomor surat per jenis.
+        'start' => [
+            'similarity' => (int) env('THESIS_LETTER_START_SIMILARITY', 1),
+            'publication' => (int) env('THESIS_LETTER_START_PUBLICATION', 1),
+        ],
+    ],
+];

@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Enums;
+
+enum ThesisCheckStatus: string
+{
+    case Submitted = 'diajukan';
+    case InReview = 'diperiksa';
+    case NeedsRevision = 'perlu_revisi';
+    case Met = 'memenuhi';
+    case LetterIssued = 'surat_terbit';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Submitted => 'Diajukan',
+            self::InReview => 'Diperiksa',
+            self::NeedsRevision => 'Perlu revisi',
+            self::Met => 'Memenuhi',
+            self::LetterIssued => 'Surat terbit',
+        };
+    }
+}
