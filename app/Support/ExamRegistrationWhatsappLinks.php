@@ -3,16 +3,13 @@
 namespace App\Support;
 
 use App\Models\ExamRegistration;
-use Carbon\Carbon;
 use Illuminate\Support\Str;
 
 class ExamRegistrationWhatsappLinks
 {
     public static function phoneDigits(ExamRegistration $record): ?string
     {
-        $phone = ltrim(preg_replace('/\D/', '', (string) $record->student?->phone), '0');
-
-        return $phone !== '' ? $phone : null;
+        return ExamWhatsappMessageData::phoneDigits($record->student?->phone);
     }
 
     public static function simpleChatUrl(ExamRegistration $record): ?string
@@ -24,32 +21,46 @@ class ExamRegistrationWhatsappLinks
 
     public static function inviteUrl(ExamRegistration $record): ?string
     {
-        $phone = static::phoneDigits($record);
-
-        return $phone
-            ? 'https://api.whatsapp.com/send/?phone=62' . $phone . '&text=' . rawurlencode(static::inviteMessage($record))
-            : null;
+        return static::inviteUrlFor(ExamWhatsappMessageData::fromRegistration($record));
     }
 
     public static function ralatUrl(ExamRegistration $record): ?string
     {
-        $phone = static::phoneDigits($record);
-
-        return $phone
-            ? 'https://api.whatsapp.com/send/?phone=62' . $phone . '&text=' . rawurlencode(static::ralatMessage($record))
-            : null;
+        return static::ralatUrlFor(ExamWhatsappMessageData::fromRegistration($record));
     }
 
     public static function inviteMessage(ExamRegistration $record): string
     {
-        $record->loadMissing(['student', 'examtype']);
+        return static::inviteMessageFor(ExamWhatsappMessageData::fromRegistration($record));
+    }
 
-        $examType   = $record->examtype?->name ?? 'Ujian';
-        $name       = static::properName($record->student?->name);
+    public static function ralatMessage(ExamRegistration $record): string
+    {
+        return static::ralatMessageFor(ExamWhatsappMessageData::fromRegistration($record));
+    }
+
+    public static function inviteUrlFor(ExamWhatsappMessageData $data): ?string
+    {
+        return $data->phone
+            ? 'https://api.whatsapp.com/send/?phone=62' . $data->phone . '&text=' . rawurlencode(static::inviteMessageFor($data))
+            : null;
+    }
+
+    public static function ralatUrlFor(ExamWhatsappMessageData $data): ?string
+    {
+        return $data->phone
+            ? 'https://api.whatsapp.com/send/?phone=62' . $data->phone . '&text=' . rawurlencode(static::ralatMessageFor($data))
+            : null;
+    }
+
+    public static function inviteMessageFor(ExamWhatsappMessageData $data): string
+    {
+        $examType   = $data->examTypeName;
+        $name       = static::properName($data->studentName);
         $examLower  = mb_strtolower($examType);
-        $mode       = static::examModeLabel($record);
-        $date       = static::formatDateInvite($record);
-        $time       = static::formatTime($record);
+        $mode       = static::examModeLabel($data);
+        $date       = static::formatDateInvite($data);
+        $time       = $data->timeLabel;
 
         $text = "*INFORMASI Pelaksanaan Ujian {$examType}*\n\n"
             . "Saudara *{$name}*,\n"
@@ -65,19 +76,17 @@ class ExamRegistrationWhatsappLinks
             . "Demikian informasi ini Kami sampaikan. Atas perhatian Anda, Kami ucapkan terima kasih.\n"
             . "(ttd.) *Kajur Pendidikan Matematika*";
 
-        return $text . static::onlineAppendix($record);
+        return $text . static::onlineAppendix($data);
     }
 
-    public static function ralatMessage(ExamRegistration $record): string
+    public static function ralatMessageFor(ExamWhatsappMessageData $data): string
     {
-        $record->loadMissing(['student', 'examtype']);
-
-        $examType = $record->examtype?->name ?? 'Ujian';
-        $name     = static::properName($record->student?->name);
-        $mode     = static::examModeLabel($record);
-        $date     = static::formatDateRalat($record);
-        $time     = static::formatTime($record);
-        $schedule = static::scheduleLinkForRalat($record);
+        $examType = $data->examTypeName;
+        $name     = static::properName($data->studentName);
+        $mode     = static::examModeLabel($data);
+        $date     = static::formatDateRalat($data);
+        $time     = $data->timeLabel;
+        $schedule = static::scheduleLinkForRalat($data);
 
         $text = "*RALAT Jadwal Ujian {$examType}*\n\n"
             . "Saudara *{$name}*,\n"
@@ -89,7 +98,7 @@ class ExamRegistrationWhatsappLinks
             . "Demikian informasi ini Kami sampaikan. Atas perhatian Anda, Kami ucapkan terima kasih.\n"
             . "(ttd.) *Kajur Pendidikan Matematika*";
 
-        return $text . static::onlineAppendix($record);
+        return $text . static::onlineAppendix($data);
     }
 
     protected static function properName(?string $name): string
@@ -97,38 +106,29 @@ class ExamRegistrationWhatsappLinks
         return Str::title(mb_strtolower(trim($name ?? '')));
     }
 
-    protected static function examModeLabel(ExamRegistration $record): string
+    protected static function examModeLabel(ExamWhatsappMessageData $data): string
     {
-        return filled($record->online_link)
+        return $data->online
             ? 'DARING (link ujian di bawah pesan ini)'
             : 'LURING';
     }
 
-    protected static function formatDateInvite(ExamRegistration $record): string
+    protected static function formatDateInvite(ExamWhatsappMessageData $data): string
     {
-        if (!$record->exam_date) {
+        if (!$data->date) {
             return '—';
         }
 
-        return $record->exam_date->locale('id')->isoFormat('dddd (D MMMM YYYY)');
+        return $data->date->locale('id')->isoFormat('dddd (D MMMM YYYY)');
     }
 
-    protected static function formatDateRalat(ExamRegistration $record): string
+    protected static function formatDateRalat(ExamWhatsappMessageData $data): string
     {
-        if (!$record->exam_date) {
+        if (!$data->date) {
             return '—';
         }
 
-        return $record->exam_date->locale('id')->isoFormat('dddd, D MMMM YYYY');
-    }
-
-    protected static function formatTime(ExamRegistration $record): string
-    {
-        if (!$record->exam_time) {
-            return '—';
-        }
-
-        return Carbon::parse($record->exam_time)->format('H:i');
+        return $data->date->locale('id')->isoFormat('dddd, D MMMM YYYY');
     }
 
     protected static function defaultScheduleLink(): string
@@ -136,25 +136,25 @@ class ExamRegistrationWhatsappLinks
         return config('app.exam_schedule_link_default', 'https://supportfkip.unsil.ac.id/dbsmatematika');
     }
 
-    protected static function scheduleLinkForRalat(ExamRegistration $record): string
+    protected static function scheduleLinkForRalat(ExamWhatsappMessageData $data): string
     {
-        if (filled($record->schedule_link)) {
-            return trim((string) $record->schedule_link);
+        if (filled($data->scheduleLink)) {
+            return trim((string) $data->scheduleLink);
         }
 
         return static::defaultScheduleLink();
     }
 
-    protected static function onlineAppendix(ExamRegistration $record): string
+    protected static function onlineAppendix(ExamWhatsappMessageData $data): string
     {
-        if (!filled($record->online_link)) {
+        if (!$data->online) {
             return '';
         }
 
         $parts = array_filter([
-            filled($record->online_user) ? 'meeting id: ' . $record->online_user : null,
-            filled($record->online_password) ? 'passcode: ' . $record->online_password : null,
-            'link_zoom: ' . $record->online_link,
+            filled($data->onlineUser) ? 'meeting id: ' . $data->onlineUser : null,
+            filled($data->onlinePassword) ? 'passcode: ' . $data->onlinePassword : null,
+            'link_zoom: ' . $data->onlineLink,
         ]);
 
         return $parts !== [] ? "\n" . implode("\n", $parts) : '';
