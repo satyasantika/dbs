@@ -111,6 +111,24 @@ class LetterIssuerTest extends TestCase
         $this->assertSame(8, $b->number);
     }
 
+    public function test_start_number_applies_only_once_per_kind(): void
+    {
+        config(['thesis_checks.letters.start.similarity' => 7]);
+        $this->assertSame(7, $this->issuer()->issue($this->check(npm: '1'), $this->ketua)->number);
+
+        Carbon::setTestNow('2027-01-02 12:00:00');
+        $this->assertSame('0001/Sim.Index/DBS/P.Mat/FKIP/UN.58/2027', $this->issuer()->issue($this->check(npm: '2'), $this->ketua)->full_number);
+    }
+
+    public function test_existing_counter_row_is_reused(): void
+    {
+        \App\Models\ThesisLetterCounter::create(['kind' => 'similarity', 'year' => 2026, 'last_number' => 41]);
+        config(['thesis_checks.letters.start.similarity' => 7]);
+
+        $this->assertSame(42, $this->issuer()->issue($this->check(npm: '1'), $this->ketua)->number);
+        $this->assertSame(1, \App\Models\ThesisLetterCounter::where('kind', 'similarity')->count());
+    }
+
     public function test_reissue_revokes_old_and_takes_new_number(): void
     {
         $check = $this->check();

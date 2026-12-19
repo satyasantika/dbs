@@ -14,7 +14,6 @@ use App\Models\User;
 use App\Support\ThesisCheck\PublicationNote;
 use App\Support\ThesisCheck\ThesisCheckCatalog;
 use Carbon\Carbon;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -29,6 +28,7 @@ class LetterIssuer
     {
         $this->guardActor($by);
         $ketua = $this->singleKetua();
+        $this->ensureCounter($check->kind, now(self::TIMEZONE)->year);
 
         return DB::transaction(function () use ($check, $by, $ketua): ClearanceLetter {
             $locked = ThesisCheck::query()->whereKey($check->id)->lockForUpdate()->firstOrFail();
@@ -67,7 +67,7 @@ class LetterIssuer
             $check->setRawAttributes($locked->getAttributes(), true);
 
             return $letter;
-        });
+        }, 3);
     }
 
     public function revoke(ClearanceLetter $letter, User $by): void
@@ -112,24 +112,24 @@ class LetterIssuer
         return $next;
     }
 
-    private function lockedCounter(ThesisCheckKind $kind, int $year): ThesisLetterCounter
+    /** Dibuat di luar transaksi (autocommit) agar tidak ada gap lock yang menahan antar-pernyataan. */
+    private function ensureCounter(ThesisCheckKind $kind, int $year): void
     {
-        $find = fn () => ThesisLetterCounter::query()->where('kind', $kind->value)->where('year', $year)->lockForUpdate()->first();
-
-        if ($counter = $find()) {
-            return $counter;
-        }
-
         $first = ! ThesisLetterCounter::query()->where('kind', $kind->value)->exists();
         $start = $first ? max(0, (int) config('thesis_checks.letters.start.'.$kind->value, 1) - 1) : 0;
 
-        try {
-            ThesisLetterCounter::create(['kind' => $kind->value, 'year' => $year, 'last_number' => $start]);
-        } catch (QueryException) {
-            // Proses lain membuatnya lebih dulu; baca ulang di bawah dengan kunci.
-        }
+        ThesisLetterCounter::insertOrIgnore([
+            'kind' => $kind->value,
+            'year' => $year,
+            'last_number' => $start,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
 
-        return $find() ?? throw $this->fail('Penghitung nomor surat tidak tersedia.');
+    private function lockedCounter(ThesisCheckKind $kind, int $year): ThesisLetterCounter
+    {
+        return ThesisLetterCounter::query()->where('kind', $kind->value)->where('year', $year)->lockForUpdate()->firstOrFail();
     }
 
     private function newToken(): string
