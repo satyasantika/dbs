@@ -38,10 +38,10 @@
             <div class="{{ $label === 'Judul artikel' ? 'sm:col-span-2' : '' }}">
                 <dt class="text-gray-500">{{ $label }}</dt>
                 <dd class="break-words font-medium">
-                    @if ($label === 'Tautan jurnal' && filled($value))
+                    @if ($label === 'Tautan jurnal' && is_string($value) && preg_match('#^https?://#i', $value) === 1)
                         <a href="{{ $value }}" target="_blank" rel="noopener noreferrer" class="text-primary-600 underline">{{ $value }}</a>
                     @else
-                        {{ filled($value) ? $value : '-' }}
+                        {{ is_scalar($value) && filled($value) ? $value : '-' }}
                     @endif
                 </dd>
             </div>

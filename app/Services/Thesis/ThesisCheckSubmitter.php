@@ -221,9 +221,18 @@ class ThesisCheckSubmitter
 
         $errors = [];
         foreach (self::PUBLICATION_META as $name) {
-            if (blank($merged[$name] ?? null)) {
+            $value = $merged[$name] ?? null;
+            if ($value !== null && ! is_scalar($value)) {
+                $errors['meta.'.$name] = 'Data publikasi "'.$name.'" tidak valid.';
+
+                continue;
+            }
+            if (blank($value)) {
                 $errors['meta.'.$name] = 'Data publikasi "'.$name.'" wajib diisi.';
             }
+        }
+        if (! isset($errors['meta.journal_url']) && preg_match('#^https?://#i', (string) $merged['journal_url']) !== 1) {
+            $errors['meta.journal_url'] = 'Tautan jurnal harus diawali http:// atau https://.';
         }
         if (! isset($errors['meta.evidence_kind']) && ! in_array($merged['evidence_kind'], ['LoA', 'Published'], true)) {
             $errors['meta.evidence_kind'] = 'Jenis bukti harus LoA atau Published.';

@@ -239,4 +239,20 @@ class PublicThesisPagesTest extends TestCase
             ->assertDontSee('href="javascript:', false)
             ->assertSee('Jahat');
     }
+
+    public function test_tricky_attachment_schemes_not_linked(): void
+    {
+        $this->letter(['attachments' => [
+            ['label' => 'Satu', 'url' => 'JavaScript:alert(1)'],
+            ['label' => 'Dua', 'url' => 'data:text/html,x'],
+            ['label' => 'Tiga', 'url' => ' https://drive.example/spasi'],
+        ]]);
+
+        $this->get(route('public.letter', self::TOKEN))
+            ->assertOk()
+            ->assertDontSee('href="JavaScript:', false)
+            ->assertDontSee('href="data:', false)
+            ->assertDontSee('href=" https:', false)
+            ->assertSee('Satu')->assertSee('Dua')->assertSee('Tiga');
+    }
 }

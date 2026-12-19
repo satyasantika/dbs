@@ -104,4 +104,15 @@ class ThesisCheckModelTest extends TestCase
         $this->assertSame(0, ThesisCheckRound::count());
         $this->assertSame(0, ThesisCheckEvent::count());
     }
+
+    public function test_assignee_id_cast_to_integer(): void
+    {
+        $this->assertSame('integer', (new ThesisCheck)->getCasts()['assignee_id']);
+    }
+
+    public function test_event_type_label_falls_back_to_raw_type(): void
+    {
+        $this->assertSame('Dinyatakan memenuhi', (new \App\Models\ThesisCheckEvent(['type' => 'met_declared']))->typeLabel());
+        $this->assertSame('tipe_baru', (new \App\Models\ThesisCheckEvent(['type' => 'tipe_baru']))->typeLabel());
+    }
 }

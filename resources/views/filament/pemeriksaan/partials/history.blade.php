@@ -3,7 +3,7 @@
         @forelse ($this->events() as $event)
             <li class="py-2">
                 <div class="flex flex-wrap items-baseline gap-x-2">
-                    <span class="font-medium">{{ $event->type }}</span>
+                    <span class="font-medium">{{ $event->typeLabel() }}</span>
                     <span class="text-gray-500">oleh {{ $event->actor?->name ?? 'sistem' }}</span>
                     <span class="text-xs text-gray-500">{{ $event->created_at?->format('d M Y H:i') }}</span>
                 </div>

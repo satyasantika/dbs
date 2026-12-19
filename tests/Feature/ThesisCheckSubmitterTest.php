@@ -327,4 +327,33 @@ class ThesisCheckSubmitterTest extends TestCase
         );
         $this->assertSame(2, ThesisCheckRound::count());
     }
+
+    public function test_non_http_journal_url_rejected(): void
+    {
+        $student = $this->student();
+        foreach (['javascript:alert(1)', 'data:text/html,x', ' https://x', 'ftp://x'] as $url) {
+            $this->assertErrorKey(
+                fn () => $this->submitter()->submit($student, ThesisCheckKind::Publication, $this->pubMeta(['journal_url' => $url]), $this->files(ThesisCheckKind::Publication)),
+                'meta.journal_url',
+            );
+        }
+        $this->assertSame(0, ThesisCheck::count());
+    }
+
+    public function test_http_journal_url_case_insensitive_accepted(): void
+    {
+        $round = $this->submitter()->submit($this->student(), ThesisCheckKind::Publication, $this->pubMeta(['journal_url' => 'HTTPS://jurnal.example']), $this->files(ThesisCheckKind::Publication));
+
+        $this->assertSame('HTTPS://jurnal.example', $round->meta['journal_url']);
+    }
+
+    public function test_non_scalar_meta_rejected(): void
+    {
+        $student = $this->student();
+        $this->assertErrorKey(
+            fn () => $this->submitter()->submit($student, ThesisCheckKind::Publication, $this->pubMeta(['journal_name' => ['x']]), $this->files(ThesisCheckKind::Publication)),
+            'meta.journal_name',
+        );
+        $this->assertSame(0, ThesisCheck::count());
+    }
 }

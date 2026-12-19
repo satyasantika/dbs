@@ -22,6 +22,24 @@ class ThesisCheckEvent extends Model
         });
     }
 
+    /** @var array<string, string> */
+    private const TYPE_LABELS = [
+        'submitted' => 'Berkas diajukan',
+        'assigned' => 'Ditugaskan',
+        'reassigned' => 'Dipindahtugaskan',
+        'met_declared' => 'Dinyatakan memenuhi',
+        'revision_requested' => 'Revisi diminta',
+        'returned' => 'Dikembalikan ke pemeriksaan',
+        'letter_issued' => 'Surat diterbitkan',
+        'letter_revoked' => 'Surat dicabut',
+        'notified' => 'Pemberitahuan dikirim',
+    ];
+
+    public function typeLabel(): string
+    {
+        return self::TYPE_LABELS[$this->type] ?? (string) $this->type;
+    }
+
     public function check(): BelongsTo
     {
         return $this->belongsTo(ThesisCheck::class, 'thesis_check_id');

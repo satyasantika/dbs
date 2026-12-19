@@ -17,6 +17,7 @@ class ThesisCheck extends Model
         'kind' => ThesisCheckKind::class,
         'status' => ThesisCheckStatus::class,
         'base_path' => 'array',
+        'assignee_id' => 'integer',
         'assigned_at' => 'datetime',
     ];
 

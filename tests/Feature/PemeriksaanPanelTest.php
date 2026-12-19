@@ -251,4 +251,38 @@ class PemeriksaanPanelTest extends TestCase
         Livewire::actingAs($this->member)->test(ViewThesisCheck::class, ['record' => $old->id])
             ->assertDontSee('Mulai angkatan 2022, korespondensi wajib atas nama dosen pembimbing');
     }
+
+    public function test_stored_javascript_journal_url_is_not_linked(): void
+    {
+        $check = $this->publication('202251001', $this->member);
+        $check->latestRound()->first()->update(['meta' => ['evidence_kind' => 'LoA', 'journal_name' => 'Jurnal Uji', 'journal_url' => 'javascript:alert(1)']]);
+
+        Livewire::actingAs($this->member)->test(ViewThesisCheck::class, ['record' => $check->id])
+            ->assertOk()
+            ->assertSee('javascript:alert(1)')
+            ->assertDontSeeHtml('href="javascript:');
+    }
+
+    public function test_stored_http_journal_url_is_linked(): void
+    {
+        $check = $this->publication('202251001', $this->member);
+        $check->latestRound()->first()->update(['meta' => ['evidence_kind' => 'LoA', 'journal_url' => 'https://jurnal.example/x']]);
+
+        Livewire::actingAs($this->member)->test(ViewThesisCheck::class, ['record' => $check->id])
+            ->assertSeeHtml('href="https://jurnal.example/x"');
+    }
+
+    public function test_history_shows_indonesian_event_labels(): void
+    {
+        $check = $this->publication('202251001', $this->member);
+        foreach (['met_declared', 'revision_requested', 'notified'] as $type) {
+            $check->events()->create(['actor_id' => $this->member->id, 'type' => $type, 'from_status' => 'diperiksa', 'to_status' => 'diperiksa']);
+        }
+
+        Livewire::actingAs($this->member)->test(ViewThesisCheck::class, ['record' => $check->id])
+            ->assertSee('Dinyatakan memenuhi')
+            ->assertSee('Revisi diminta')
+            ->assertSee('Pemberitahuan dikirim')
+            ->assertDontSee('met_declared');
+    }
 }
