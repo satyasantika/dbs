@@ -23,7 +23,7 @@ class GoogleDriveUploader implements DriveUploader
     ) {
     }
 
-    public function upload(string $localPath, string $fileName, array $folderPath): UploadedDriveFile
+    public function upload(string $localPath, string $fileName, array $folderPath, string $mimeType = 'application/pdf'): UploadedDriveFile
     {
         if (! is_file($localPath)) {
             throw new RuntimeException('Berkas sementara tidak ditemukan.');
@@ -38,7 +38,7 @@ class GoogleDriveUploader implements DriveUploader
 
         $params = [
             'data' => file_get_contents($localPath),
-            'mimeType' => 'application/pdf',
+            'mimeType' => $mimeType,
             'uploadType' => 'multipart',
             'supportsAllDrives' => true,
             'fields' => 'id, webViewLink',
