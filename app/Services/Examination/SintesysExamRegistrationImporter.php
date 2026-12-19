@@ -3,7 +3,6 @@
 namespace App\Services\Examination;
 
 use App\Models\ExamRegistration;
-use App\Models\ExamScore;
 use App\Models\ExamType;
 use App\Models\User;
 use App\Services\Sintesys\SintesysException;
@@ -33,8 +32,7 @@ class SintesysExamRegistrationImporter
         protected SintesysTugasAkhirClient $client,
         protected ExamRegistrationExaminerSync $examinerSync,
         protected ExamScoreUpdater $scoreUpdater,
-    ) {
-    }
+    ) {}
 
     /**
      * @return array{
@@ -151,25 +149,7 @@ class SintesysExamRegistrationImporter
         // Prune hanya berlaku mulai cutoff, meski rentang sync mundur ke sebelum itu.
         $pruneFrom = $rangeStart->lt($cutoff) ? $cutoff : $rangeStart;
 
-        // Kumpulkan pasangan (user_id, exam_type_id, exam_date) yang MASIH ada di Sintesys
-        // untuk rentang ini, dari baris preview yang valid (baru/duplikat).
-        $stillPresent = [];
-
-        foreach ($previewRows as $row) {
-            if (! in_array($row['status'] ?? null, ['baru', 'duplikat'], true)) {
-                continue;
-            }
-
-            $nim = (string) ($row['nim'] ?? '');
-            $examTypeId = $row['exam_type_id'] ?? null;
-            $examDate = $row['exam_date'] ?? null;
-
-            if ($nim === '' || ! $examTypeId || ! $examDate) {
-                continue;
-            }
-
-            $stillPresent[$nim.'|'.$examTypeId.'|'.$examDate] = true;
-        }
+        $stillPresent = self::presentKeys($previewRows);
 
         $query = ExamRegistration::query()
             ->join('users', 'users.id', '=', 'exam_registrations.user_id')
@@ -195,9 +175,7 @@ class SintesysExamRegistrationImporter
         $removedDetails = [];
 
         foreach ($query->get() as $registration) {
-            $key = $registration->student_username.'|'.$registration->exam_type_id.'|'.$registration->exam_date->format('Y-m-d');
-
-            if (isset($stillPresent[$key])) {
+            if (isset($stillPresent[self::registrationKey($registration)])) {
                 continue;
             }
 
@@ -224,6 +202,46 @@ class SintesysExamRegistrationImporter
         }
 
         return [$removed, $removedDetails];
+    }
+
+    /**
+     * Kunci `nim|exam_type_id|exam_date` dari baris preview valid (baru/duplikat):
+     * pasangan yang MASIH ada di Sintesys.
+     *
+     * @param  array<int, array<string, mixed>>  $previewRows
+     * @return array<string, true>
+     */
+    public static function presentKeys(array $previewRows): array
+    {
+        $present = [];
+
+        foreach ($previewRows as $row) {
+            if (! in_array($row['status'] ?? null, ['baru', 'duplikat'], true)) {
+                continue;
+            }
+
+            $nim = (string) ($row['nim'] ?? '');
+            $examTypeId = $row['exam_type_id'] ?? null;
+            $examDate = $row['exam_date'] ?? null;
+
+            if ($nim === '' || ! $examTypeId || ! $examDate) {
+                continue;
+            }
+
+            $present[$nim.'|'.$examTypeId.'|'.$examDate] = true;
+        }
+
+        return $present;
+    }
+
+    /**
+     * Kunci pendaftaran lokal; butuh `student_username` (join users) atau relasi student.
+     */
+    public static function registrationKey(ExamRegistration $registration): string
+    {
+        $nim = $registration->student_username ?? $registration->student?->username;
+
+        return $nim.'|'.$registration->exam_type_id.'|'.$registration->exam_date->format('Y-m-d');
     }
 
     public function assertDateRange(string $tanggalMulai, string $tanggalSelesai): void
@@ -421,7 +439,6 @@ class SintesysExamRegistrationImporter
     }
 
     /**
-     * @param  mixed  $penguji
      * @return array<int, string>
      */
     protected function pengujiPreviewNames(mixed $penguji): array
@@ -455,7 +472,6 @@ class SintesysExamRegistrationImporter
     }
 
     /**
-     * @param  mixed  $penguji
      * @return array{0: array<int, int|null>, 1: array<int, string>}
      */
     protected function resolveExaminerSlots(mixed $penguji): array

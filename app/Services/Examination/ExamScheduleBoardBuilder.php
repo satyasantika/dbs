@@ -10,6 +10,7 @@ use App\Support\ExamSlots;
 use App\Support\Schedule\ScheduleConflict;
 use App\Support\Schedule\ScheduleEntry;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Mengumpulkan ujian Sintesys, rencana aktif, dan pengajuan berhalangan untuk satu tanggal.
@@ -48,7 +49,7 @@ class ExamScheduleBoardBuilder
      */
     protected function movedRegistrationIds(string $date): array
     {
-        return [];
+        return array_map('intval', (array) Cache::get(SintesysScheduleRefresher::movedCacheKey($date), []));
     }
 
     /**
