@@ -78,6 +78,10 @@ class StudentExamScoringHistory
             return '—';
         }
 
+        if (filled($score->revision_note)) {
+            return $score->revision_note;
+        }
+
         return match ((int) $score->revision) {
             0 => 'Tidak perlu revisi',
             1 => filled($score->revision_note) ? $score->revision_note : 'Revisi minor — belum diisi',

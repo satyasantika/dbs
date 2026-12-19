@@ -60,8 +60,10 @@
                         NIDN {{ $exam_score->lecture->username }}<br>
                     </td>
                     <td style="border: 1px solid black;border-collapse:collapse;vertical-align:top;padding:5px;">
-                        @if ($exam_score->revision)
-                            {{ !is_null($exam_score->revision_note) ? $exam_score->revision_note : 'belum ditulis' }}
+                        @if (filled($exam_score->revision_note))
+                            {{ $exam_score->revision_note }}
+                        @elseif ($exam_score->revision)
+                            belum ditulis
                         @else
                             tidak ada revisi
                         @endif

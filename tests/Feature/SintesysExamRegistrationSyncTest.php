@@ -11,12 +11,14 @@ use App\Models\ExamType;
 use App\Models\User;
 use App\Services\Examination\ExamScoreUpdater;
 use App\Services\Examination\SintesysExamRegistrationImporter;
+use App\Services\Examination\SintesysScheduleRefresher;
 use App\Services\Sintesys\SintesysException;
 use App\Services\Sintesys\SintesysTugasAkhirClient;
 use Database\Seeders\ExamSeeder;
 use Database\Seeders\PermissionSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -106,6 +108,54 @@ class SintesysExamRegistrationSyncTest extends TestCase
         $this->assertSame(0, $previewAgain['baru']);
         $this->assertSame(1, $previewAgain['duplikat']);
         $this->assertSame('duplikat', $previewAgain['rows'][0]['status']);
+    }
+
+    public function test_persist_mencatat_kesegaran_tanggal_dalam_rentang(): void
+    {
+        Http::fake(['*' => Http::response(['data' => []], 200)]);
+
+        app(SintesysExamRegistrationImporter::class)->persist('2025-10-01', '2025-10-03');
+
+        $this->assertSame(3, \App\Models\SintesysSyncDate::count());
+        $this->assertTrue(app(\App\Services\Examination\SintesysSyncRecorder::class)->isFresh('2025-10-02'));
+    }
+
+    public function test_persist_menghapus_tanda_dipindah_untuk_tanggal_dalam_rentang(): void
+    {
+        Cache::put(SintesysScheduleRefresher::movedCacheKey('2025-10-02'), [99], now()->addHour());
+        Cache::put(SintesysScheduleRefresher::movedCacheKey('2025-11-05'), [98], now()->addHour());
+        Http::fake(['*' => Http::response(['data' => []], 200)]);
+
+        app(SintesysExamRegistrationImporter::class)->persist('2025-10-01', '2025-10-03');
+
+        $this->assertNull(Cache::get(SintesysScheduleRefresher::movedCacheKey('2025-10-02')));
+        $this->assertSame([98], Cache::get(SintesysScheduleRefresher::movedCacheKey('2025-11-05')));
+    }
+
+    public function test_persist_dengan_filter_jenis_tidak_mencatat_kesegaran_dan_tidak_menghapus_tanda(): void
+    {
+        Cache::put(SintesysScheduleRefresher::movedCacheKey('2025-10-02'), [99], now()->addHour());
+        Http::fake(['*' => Http::response(['data' => []], 200)]);
+
+        app(SintesysExamRegistrationImporter::class)->persist('2025-10-01', '2025-10-03', 1);
+
+        $this->assertSame(0, \App\Models\SintesysSyncDate::count());
+        $this->assertFalse(app(\App\Services\Examination\SintesysSyncRecorder::class)->isFresh('2025-10-02'));
+        $this->assertSame([99], Cache::get(SintesysScheduleRefresher::movedCacheKey('2025-10-02')));
+    }
+
+    public function test_persist_tidak_mencatat_kesegaran_bila_fetch_gagal(): void
+    {
+        Http::fake(['*' => Http::response('error', 500)]);
+
+        try {
+            app(SintesysExamRegistrationImporter::class)->persist('2025-10-01', '2025-10-03');
+            $this->fail('SintesysException diharapkan');
+        } catch (SintesysException) {
+            // diharapkan
+        }
+
+        $this->assertSame(0, \App\Models\SintesysSyncDate::count());
     }
 
     public function test_persist_membuat_mahasiswa_baru_dan_mengisi_nilai(): void

@@ -60,6 +60,7 @@ class DosenPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Dosen/Widgets'), for: 'App\\Filament\\Dosen\\Widgets')
             ->discoverResources(in: app_path('Filament/Dosen/Resources'), for: 'App\\Filament\\Dosen\\Resources')
+            ->resources([\App\Filament\Resources\ExaminerUnavailabilityResource::class])
             ->userMenuItems([
                 MenuItem::make()
                     ->label('Edit Profil')

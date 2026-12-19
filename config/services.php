@@ -45,4 +45,10 @@ return [
         'timeout' => (int) env('SINTESYS_TIMEOUT', 120),
     ],
 
+    'google_drive' => [
+        'key_path' => env('GOOGLE_DRIVE_KEY_PATH'),
+        'registrasi_folder_id' => env('GOOGLE_DRIVE_REGISTRASI_FOLDER_ID'),
+        'link_for_anyone' => env('GOOGLE_DRIVE_LINK_FOR_ANYONE', true),
+    ],
+
 ];

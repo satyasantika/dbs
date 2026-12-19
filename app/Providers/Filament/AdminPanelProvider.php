@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Resources\ExamApplicationResource;
 use App\Filament\Resources\ExamRegistrationResource;
 use App\Filament\Resources\ExamTypeResource;
 use App\Filament\Resources\GuideExaminerResource;
@@ -56,6 +57,8 @@ class AdminPanelProvider extends PanelProvider
                 UserResource::class,
                 RoleResource::class,
                 ExamTypeResource::class,
+                ExamApplicationResource::class,
+                \App\Filament\Resources\ExaminerUnavailabilityResource::class,
                 ExamRegistrationResource::class,
                 GuideExaminerResource::class,
                 SetScoringToExaminerResource::class,
@@ -64,6 +67,7 @@ class AdminPanelProvider extends PanelProvider
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([
                 Pages\Dashboard::class,
+                \App\Filament\Dbs\Pages\SchedulePlanner::class,
                 \App\Filament\Shared\Pages\EditProfile::class,
                 \App\Filament\Shared\Pages\ChangePassword::class,
             ])
