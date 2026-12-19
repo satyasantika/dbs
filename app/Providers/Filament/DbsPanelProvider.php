@@ -55,6 +55,7 @@ class DbsPanelProvider extends PanelProvider
                 SelectionElementResource::class,
                 SelectionElementCommentResource::class,
                 ExamApplicationResource::class,
+                \App\Filament\Resources\ExaminerUnavailabilityResource::class,
                 ExamRegistrationResource::class,
                 GuideExaminerResource::class,
                 SetScoringToExaminerResource::class,

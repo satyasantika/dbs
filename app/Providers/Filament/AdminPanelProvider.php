@@ -58,6 +58,7 @@ class AdminPanelProvider extends PanelProvider
                 RoleResource::class,
                 ExamTypeResource::class,
                 ExamApplicationResource::class,
+                \App\Filament\Resources\ExaminerUnavailabilityResource::class,
                 ExamRegistrationResource::class,
                 GuideExaminerResource::class,
                 SetScoringToExaminerResource::class,
