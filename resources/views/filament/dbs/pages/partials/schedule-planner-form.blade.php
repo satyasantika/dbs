@@ -8,6 +8,10 @@
             <div>
                 <div class="sp-entry-name">{{ $form['application']['student'] }}</div>
                 <div class="sp-muted">{{ $form['application']['type'] }}</div>
+                <p class="sp-entry-name" role="status">{{ $form['application']['target'] }}</p>
+                @if ($form['application']['currentPlan'])
+                    <p class="sp-entry-note"><span class="sp-tag sp-tag-plan">{{ $form['application']['currentPlan'] }}</span></p>
+                @endif
             </div>
 
             <div class="sp-form-row">

@@ -264,6 +264,77 @@ class SchedulePlannerPageTest extends TestCase
         $this->assertCount(1, Cache::get('sintesys-moved:'.self::DATE));
     }
 
+    public function test_refresh_dengan_ujian_baru_tidak_mengaku_segar(): void
+    {
+        $this->registration();
+        Http::fake(['*' => Http::response(['data' => [[
+            'kode_prodi' => '2151',
+            'nama' => 'MAHASISWA BARU',
+            'nim' => '222151199',
+            'jenis_ujian' => 'Ujian Proposal',
+            'tanggal_ujian' => self::DATE.' 08:05:00',
+            'tempat_ujian' => '1',
+            'penguji' => [],
+        ]]], 200)]);
+
+        Livewire::actingAs($this->dbs)->test(SchedulePlanner::class)
+            ->set('date', self::DATE)
+            ->call('refreshFromSintesys');
+
+        // Pusat notifikasi menarik notifikasi dari sesi sekali, jadi judul dan isi dibaca bersama.
+        $center = new \Filament\Notifications\Livewire\Notifications;
+        $center->mount();
+        $this->assertSame(['Ada ujian baru di Sintesys'], $center->notifications->map(fn ($n) => $n->getTitle())->values()->all());
+        $body = $center->notifications->map(fn ($n) => (string) $n->getBody())->implode(' ');
+        $this->assertStringContainsString('1 ujian baru di Sintesys belum disinkronkan', $body);
+        $this->assertStringContainsString('jalankan Sinkron dulu, lalu segarkan lagi', $body);
+        $this->assertStringContainsString('1 ujian lokal ditandai sudah dipindah', $body);
+        $this->assertFalse(app(SintesysSyncRecorder::class)->isFresh(self::DATE));
+    }
+
+    public function test_daftar_dosen_tidak_menguji_pada_tanggal_ini(): void
+    {
+        $full = User::factory()->create(['name' => 'Dosen Sehari'])->assignRole('dosen');
+        $partial = User::factory()->create(['name' => 'Dosen Sebagian'])->assignRole('dosen');
+        ExaminerUnavailability::create(['user_id' => $full->id, 'date' => self::DATE, 'note' => 'Dinas luar kota']);
+        ExaminerUnavailability::create(['user_id' => $partial->id, 'date' => self::DATE, 'slot_from' => 2, 'slot_to' => 3]);
+        ExaminerUnavailability::create(['user_id' => $partial->id, 'date' => '2026-12-22']);
+
+        $page = Livewire::actingAs($this->dbs)->test(SchedulePlanner::class)->set('date', self::DATE);
+
+        $page->assertSeeText('Dosen tidak menguji pada tanggal ini')
+            ->assertSeeText('Dosen Sehari')
+            ->assertSeeText('Sehari penuh')
+            ->assertSeeText('Dinas luar kota')
+            ->assertSeeText('Dosen Sebagian')
+            ->assertSeeText(\App\Support\ExamSlots::label(2).' s.d. '.\App\Support\ExamSlots::label(3))
+            ->assertDontSeeText('Tidak ada dosen yang menandai tidak menguji');
+        $this->assertCount(2, $page->instance()->unavailabilityList());
+    }
+
+    public function test_daftar_dosen_tidak_menguji_kosong(): void
+    {
+        Livewire::actingAs($this->dbs)->test(SchedulePlanner::class)->set('date', self::DATE)
+            ->assertSeeText('Dosen tidak menguji pada tanggal ini')
+            ->assertSeeText('Tidak ada dosen yang menandai tidak menguji pada tanggal ini.');
+    }
+
+    public function test_isian_menampilkan_tanggal_tujuan_dan_rencana_saat_ini(): void
+    {
+        $other = $this->application(['plan_date' => '2026-12-22', 'plan_slot' => 2, 'plan_room' => '1']);
+        $same = $this->application(['plan_date' => self::DATE, 'plan_slot' => 3, 'plan_room' => '2']);
+        $target = Carbon::parse(self::DATE)->translatedFormat('l, j F Y');
+
+        $page = Livewire::actingAs($this->dbs)->test(SchedulePlanner::class)->set('date', self::DATE)
+            ->call('selectApplication', $other->id)
+            ->assertSeeText('Akan ditempatkan pada '.$target)
+            ->assertSeeText('Rencana saat ini: '.Carbon::parse('2026-12-22')->translatedFormat('l, j F Y').', '.\App\Support\ExamSlots::label(2).', Ruang 1');
+
+        $page->call('selectApplication', $same->id)
+            ->assertSeeText('Akan ditempatkan pada '.$target)
+            ->assertDontSeeText('Rencana saat ini:');
+    }
+
     public function test_refresh_gagal_tidak_melempar(): void
     {
         Http::fake(['*' => Http::response([], 500)]);

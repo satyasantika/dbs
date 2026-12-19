@@ -135,8 +135,11 @@ class ExamPlanExport
             return [];
         }
 
-        return User::query()->whereIn('id', $ids)->pluck('initial', 'id')
-            ->map(fn ($initial) => trim((string) $initial))
+        // Dosen tanpa kode ditulis dengan namanya, seperti di grid.
+        return User::query()->whereIn('id', $ids)->get(['id', 'initial', 'name'])
+            ->mapWithKeys(fn (User $user) => [
+                (int) $user->id => trim((string) $user->initial) !== '' ? trim((string) $user->initial) : trim((string) $user->name),
+            ])
             ->all();
     }
 }

@@ -8,6 +8,7 @@
             <div class="sp-main">
                 @include('filament.dbs.pages.partials.schedule-planner-grid')
                 @include('filament.dbs.pages.partials.schedule-planner-conflicts')
+                @include('filament.dbs.pages.partials.schedule-planner-unavailability')
             </div>
 
             <aside class="sp-side">

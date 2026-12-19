@@ -42,10 +42,28 @@ class SintesysScheduleRefresherTest extends TestCase
 
         $this->assertSame([$moved->id], $result['moved']);
         $this->assertSame(1, $result['rows']);
+        $this->assertSame(0, $result['new']);
         $this->assertDatabaseHas('exam_registrations', ['id' => $stay->id]);
         $this->assertDatabaseHas('exam_registrations', ['id' => $moved->id]);
         $this->assertTrue(app(SintesysSyncRecorder::class)->isFresh(self::DATE));
         $this->assertSame([$moved->id], Cache::get('sintesys-moved:'.self::DATE));
+    }
+
+    public function test_ujian_baru_di_sintesys_menahan_kesegaran_tetapi_tetap_menandai_dipindah(): void
+    {
+        $this->registration('222151146');
+        $moved = $this->registration('222151147');
+        Http::fake(['*' => Http::response(['data' => [$this->row('222151146'), $this->row('222151199')]], 200)]);
+
+        $result = app(SintesysScheduleRefresher::class)->refresh(self::DATE);
+
+        $this->assertSame(1, $result['new']);
+        $this->assertSame(2, $result['rows']);
+        $this->assertSame([$moved->id], $result['moved']);
+        $this->assertFalse(app(SintesysSyncRecorder::class)->isFresh(self::DATE));
+        $this->assertNull(app(SintesysSyncRecorder::class)->syncedAt(self::DATE));
+        $this->assertSame([$moved->id], Cache::get('sintesys-moved:'.self::DATE));
+        $this->assertSame(2, ExamRegistration::query()->count());
     }
 
     public function test_gagal_tidak_mencatat_kesegaran_dan_pengecualian_naik(): void

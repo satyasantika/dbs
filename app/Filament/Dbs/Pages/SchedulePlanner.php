@@ -3,6 +3,7 @@
 namespace App\Filament\Dbs\Pages;
 
 use App\Models\ExamApplication;
+use App\Models\ExaminerUnavailability;
 use App\Models\User;
 use App\Services\Examination\ExamPlanExport;
 use App\Services\Examination\ExamPlanService;
@@ -18,6 +19,7 @@ use App\Support\Schedule\ScheduleEntry;
 use Carbon\Carbon;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -341,11 +343,16 @@ class SchedulePlanner extends Page
             $body .= ' Sintesys tidak mengembalikan ujian sama sekali; pastikan ini benar sebelum mengikuti tanda tersebut.';
         }
 
+        $new = (int) ($result['new'] ?? 0);
+        if ($new > 0) {
+            $body .= sprintf(' %d ujian baru di Sintesys belum disinkronkan; jalankan Sinkron dulu, lalu segarkan lagi. Data tanggal ini belum dianggap segar.', $new);
+        }
+
         Notification::make()
-            ->status($moved > 0 ? 'warning' : 'success')
-            ->title('Data Sintesys ditarik')
+            ->status($moved > 0 || $new > 0 ? 'warning' : 'success')
+            ->title($new > 0 ? 'Ada ujian baru di Sintesys' : 'Data Sintesys ditarik')
             ->body($body)
-            ->persistent($moved > 0)
+            ->persistent($moved > 0 || $new > 0)
             ->send();
     }
 
@@ -384,6 +391,7 @@ class SchedulePlanner extends Page
             'boardConflicts' => $this->boardConflicts(),
             'waiting' => $this->waitingList(),
             'form' => $this->placementForm(),
+            'unavailabilities' => $this->unavailabilityList(),
             'dateLabel' => Carbon::parse($this->date)->translatedFormat('l, j F Y'),
             'severityLabels' => self::SEVERITY_LABELS,
         ];
@@ -489,6 +497,27 @@ class SchedulePlanner extends Page
         ];
     }
 
+    /**
+     * Pengajuan "tidak menguji" pada tanggal ini, siap tampil.
+     *
+     * @return array<int, array{name: string, range: string, note: ?string}>
+     */
+    public function unavailabilityList(): array
+    {
+        return (new EloquentCollection($this->board()['unavailabilities']))
+            ->load('user:id,name')
+            ->sortBy(fn (ExaminerUnavailability $u) => [(string) $u->user?->name, $u->slot_from ?? 0])
+            ->map(fn (ExaminerUnavailability $u) => [
+                'name' => (string) ($u->user?->name ?? 'Dosen #'.$u->user_id),
+                'range' => $u->slot_from === null
+                    ? 'Sehari penuh'
+                    : ExamSlots::label((int) $u->slot_from).(($u->slot_to ?? $u->slot_from) > $u->slot_from ? ' s.d. '.ExamSlots::label((int) $u->slot_to) : ''),
+                'note' => filled($u->note) ? (string) $u->note : null,
+            ])
+            ->values()
+            ->all();
+    }
+
     // ---- Penyusun data internal --------------------------------------------
 
     /**
@@ -582,6 +611,15 @@ class SchedulePlanner extends Page
                 'id' => $application->id,
                 'student' => (string) ($application->student?->name ?? '-'),
                 'type' => (string) ($application->examType?->name ?? ''),
+                'target' => 'Akan ditempatkan pada '.Carbon::parse($this->date)->translatedFormat('l, j F Y'),
+                'currentPlan' => $application->plan_date !== null && $application->plan_date !== $this->date
+                    ? sprintf(
+                        'Rencana saat ini: %s, %s, %s',
+                        Carbon::parse($application->plan_date)->translatedFormat('l, j F Y'),
+                        $application->plan_slot !== null ? ExamSlots::label((int) $application->plan_slot) : '-',
+                        $application->plan_room !== null ? 'Ruang '.$application->plan_room : 'Daring',
+                    )
+                    : null,
             ],
             'slot' => $slot,
             'room' => $roomChoice,

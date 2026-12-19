@@ -48,8 +48,19 @@ class ExamPlanExportTest extends TestCase
         $cols = explode("\t", $lines[1]);
         $this->assertSame([
             $first->student->name, $first->student->username, $this->type->name,
-            \App\Support\ExamSlots::label(1), '10', 'SAT', '', '', '', '',
+            \App\Support\ExamSlots::label(1), '10', 'SAT', $noInitial->name, '', '', '',
         ], $cols);
+    }
+
+    public function test_dosen_tanpa_kode_memakai_nama_yang_dibersihkan(): void
+    {
+        $dosen = User::factory()->create(['initial' => '  ', 'name' => "Dr. Ani\tSuryani\nM.Pd."]);
+        $this->plan(['plan_slot' => 2, 'plan_room' => '1', 'plan_guide1_id' => $dosen->id]);
+
+        $cols = explode("\t", $this->rows()[0]);
+
+        $this->assertCount(10, $cols);
+        $this->assertSame('Dr. Ani Suryani M.Pd.', $cols[8]);
     }
 
     public function test_ruang_kosong_ditulis_daring_dan_tampil_terakhir(): void
