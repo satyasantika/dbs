@@ -68,7 +68,7 @@ class ExamTypeResource extends Resource
                             ->label('Aktif')
                             ->boolean()
                             ->grow(false),
-                    ]),
+                    ])->from('md'),
                     Tables\Columns\Layout\Split::make([
                         Tables\Columns\TextColumn::make('code')
                             ->label('Kode')
@@ -79,7 +79,7 @@ class ExamTypeResource extends Resource
                             ->counts('formitems')
                             ->badge()
                             ->color('gray'),
-                    ]),
+                    ])->from('md'),
                 ])->space(2),
             ])
             ->filters([

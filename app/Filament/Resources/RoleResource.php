@@ -101,7 +101,7 @@ class RoleResource extends Resource
                             ->color('gray')
                             ->sortable()
                             ->grow(false),
-                    ]),
+                    ])->from('md'),
                     Tables\Columns\Layout\Split::make([
                         Tables\Columns\TextColumn::make('permissions_count')
                             ->label('Jumlah permission')
@@ -115,7 +115,7 @@ class RoleResource extends Resource
                             ->badge()
                             ->color(fn (int $state): string => $state > 0 ? 'success' : 'gray')
                             ->sortable(),
-                    ]),
+                    ])->from('md'),
                     Tables\Columns\TextColumn::make('updated_at')
                         ->label('Diperbarui')
                         ->dateTime('d M Y H:i')

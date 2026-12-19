@@ -107,6 +107,7 @@ class Scoring extends Page implements HasTable
                 View::make('filament.dosen.pages.scoring-card'),
             ])
             ->contentGrid([
+                'default' => 1,
                 'md' => 2,
                 'xl' => 3,
             ])

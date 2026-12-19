@@ -118,7 +118,7 @@ class RecapList extends Page implements HasTable
                             ->badge()
                             ->color('gray')
                             ->grow(false),
-                    ]),
+                    ])->from('md'),
                     Tables\Columns\Layout\Split::make([
                         Tables\Columns\TextColumn::make('guide1.name')
                             ->label('P1')
@@ -126,7 +126,7 @@ class RecapList extends Page implements HasTable
                         Tables\Columns\TextColumn::make('guide2.name')
                             ->label('P2')
                             ->placeholder('—'),
-                    ]),
+                    ])->from('md'),
                     Tables\Columns\Layout\Split::make([
                         // Hanya tanggal yyyy-mm-dd — tanpa jam, tanpa format lain
                         // — dan hanya tampil kalau sudah pass_exam=1 atau
@@ -149,7 +149,7 @@ class RecapList extends Page implements HasTable
                                 ? $record->thesis_date?->format('Y-m-d')
                                 : null)
                             ->placeholder('—'),
-                    ]),
+                    ])->from('md'),
                     Tables\Columns\TextColumn::make('sudah_daftar')
                         ->label('Status')
                         ->getStateUsing(fn (GuideExaminer $record): ?string => ($nextExamTypeId !== null && $this->isRegisteredUpcoming($record, $nextExamTypeId))

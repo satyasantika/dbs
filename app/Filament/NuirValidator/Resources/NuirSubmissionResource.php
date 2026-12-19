@@ -68,11 +68,11 @@ class NuirSubmissionResource extends Resource
                                 ? 'success'
                                 : 'gray')
                             ->grow(false),
-                    ]),
+                    ])->from('md'),
                     Tables\Columns\Layout\Split::make([
                         Tables\Columns\TextColumn::make('year_generation')->label('Angkatan')->sortable(),
                         Tables\Columns\TextColumn::make('version')->label('Versi')->sortable(),
-                    ]),
+                    ])->from('md'),
                     Tables\Columns\ViewColumn::make('reference_breakdown')
                         ->label('Referensi')
                         ->view('filament.nuir-validator.tables.reference-breakdown-badges')

@@ -38,35 +38,35 @@
     </div>
 
     <dl class="grid flex-1 gap-2.5 text-sm">
-        <div class="flex items-start justify-between gap-3">
-            <dt class="shrink-0 text-gray-500 dark:text-gray-400">NPM</dt>
-            <dd class="text-right font-medium text-gray-950 dark:text-white">{{ $npm }}</dd>
+        <div class="flex flex-col items-start" style="gap:.125rem">
+            <dt class="text-xs text-gray-500 dark:text-gray-400">NPM</dt>
+            <dd class="font-medium text-gray-950 dark:text-white">{{ $npm }}</dd>
         </div>
 
-        <div class="flex items-start justify-between gap-3">
-            <dt class="shrink-0 text-gray-500 dark:text-gray-400">Pembimbing 1</dt>
-            <dd class="min-w-0 break-words text-right font-medium text-gray-950 dark:text-white">
+        <div class="flex flex-col items-start" style="gap:.125rem">
+            <dt class="text-xs text-gray-500 dark:text-gray-400">Pembimbing 1</dt>
+            <dd class="min-w-0 break-words font-medium text-gray-950 dark:text-white">
                 {{ $record->guide1?->name ?? '—' }}
             </dd>
         </div>
 
-        <div class="flex items-start justify-between gap-3">
-            <dt class="shrink-0 text-gray-500 dark:text-gray-400">Pembimbing 2</dt>
-            <dd class="min-w-0 break-words text-right font-medium text-gray-950 dark:text-white">
+        <div class="flex flex-col items-start" style="gap:.125rem">
+            <dt class="text-xs text-gray-500 dark:text-gray-400">Pembimbing 2</dt>
+            <dd class="min-w-0 break-words font-medium text-gray-950 dark:text-white">
                 {{ $record->guide2?->name ?? '—' }}
             </dd>
         </div>
 
-        <div class="flex items-start justify-between gap-3">
-            <dt class="shrink-0 text-gray-500 dark:text-gray-400">Sempro</dt>
-            <dd class="text-right font-medium text-gray-950 dark:text-white">
+        <div class="flex flex-col items-start" style="gap:.125rem">
+            <dt class="text-xs text-gray-500 dark:text-gray-400">Sempro</dt>
+            <dd class="font-medium text-gray-950 dark:text-white">
                 {{ $formatDate($record->proposal_date) }}
             </dd>
         </div>
 
-        <div class="flex items-start justify-between gap-3">
-            <dt class="shrink-0 text-gray-500 dark:text-gray-400">Semhas</dt>
-            <dd class="text-right font-medium text-gray-950 dark:text-white">
+        <div class="flex flex-col items-start" style="gap:.125rem">
+            <dt class="text-xs text-gray-500 dark:text-gray-400">Semhas</dt>
+            <dd class="font-medium text-gray-950 dark:text-white">
                 {{ $formatDate($record->seminar_date) }}
             </dd>
         </div>

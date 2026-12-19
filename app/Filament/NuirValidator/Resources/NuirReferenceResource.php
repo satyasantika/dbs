@@ -66,7 +66,7 @@ class NuirReferenceResource extends Resource
                             ->badge()
                             ->color('gray')
                             ->grow(false),
-                    ]),
+                    ])->from('md'),
                     Tables\Columns\Layout\Split::make([
                         Tables\Columns\TextColumn::make('submission.year_generation')
                             ->label('Angkatan')
@@ -85,7 +85,7 @@ class NuirReferenceResource extends Resource
                                 self::DASHBOARD_VIEW_AWAITING_REVALIDATION => 'warning',
                                 default => 'gray',
                             }),
-                    ]),
+                    ])->from('md'),
                     Tables\Columns\TextColumn::make('activity_summary')
                         ->label('Aktivitas')
                         ->state(fn (NuirReference $record): string => NuirValidatorReferenceStatus::referenceActivitySummary($record))
