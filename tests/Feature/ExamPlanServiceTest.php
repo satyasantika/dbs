@@ -107,14 +107,24 @@ class ExamPlanServiceTest extends TestCase
     {
         $app = $this->application(1);
 
-        foreach ([[], ['link' => '']] as $online) {
-            try {
-                $this->service->place($app, self::DATE, 1, null, [], $online);
-                $this->fail('Seharusnya ditolak');
-            } catch (ValidationException $e) {
-                $this->assertArrayHasKey('plan', $e->errors());
-            }
+        try {
+            $this->service->place($app, self::DATE, 1, null, [], []);
+            $this->fail('Seharusnya ditolak');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('plan', $e->errors());
         }
+    }
+
+    public function test_daring_tanpa_tautan_diterima_dan_tautan_kosong(): void
+    {
+        $app = $this->application(1);
+
+        $this->service->place($app, self::DATE, 1, null, [], ['link' => '', 'user' => '', 'password' => '']);
+
+        $fresh = $app->fresh();
+        $this->assertSame(self::DATE, $fresh->getRawOriginal('plan_date'));
+        $this->assertNull($fresh->plan_room);
+        $this->assertNull($fresh->plan_online_link);
     }
 
     public function test_ruang_null_dengan_data_daring_diterima(): void

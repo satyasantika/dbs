@@ -44,8 +44,9 @@ class ExamPlanService
         if ($room !== null && ! in_array($room, ExamSlots::rooms(), true)) {
             $this->fail('Ruang tidak dikenal.');
         }
-        if ($room === null && $link === null) {
-            $this->fail('Ujian tanpa ruang harus memiliki tautan daring.');
+        // Daring dipilih bila $online diberikan; tautan boleh menyusul (pesan jatuh ke LURING).
+        if ($room === null && $online === []) {
+            $this->fail('Pilih ruang, atau Daring beserta data daringnya.');
         }
 
         $attributes = [
