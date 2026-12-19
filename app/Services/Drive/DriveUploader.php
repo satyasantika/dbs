@@ -10,6 +10,7 @@ interface DriveUploader
      * supaya percobaan ulang setelah gagal tidak menumpuk salinan.
      *
      * @param  list<string>  $folderPath  nama folder di bawah folder induk konfigurasi
+     * @param  string  $mimeType  tipe MIME berkas; bawaan PDF
      */
-    public function upload(string $localPath, string $fileName, array $folderPath): UploadedDriveFile;
+    public function upload(string $localPath, string $fileName, array $folderPath, string $mimeType = 'application/pdf'): UploadedDriveFile;
 }

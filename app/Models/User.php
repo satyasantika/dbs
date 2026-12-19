@@ -55,6 +55,7 @@ class User extends Authenticatable implements FilamentUser
             'mahasiswa' => $this->hasRole('mahasiswa'),
             'nuir-manajer' => $this->hasRole('manajer nuir'),
             'nuir-validator' => $this->hasRole('validator nuir'),
+            'pemeriksaan' => $this->hasAnyRole(['ketua dbs', 'anggota dbs', 'admin']),
             default => false,
         };
     }
