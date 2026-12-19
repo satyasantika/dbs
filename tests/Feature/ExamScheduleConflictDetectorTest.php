@@ -93,18 +93,32 @@ class ExamScheduleConflictDetectorTest extends TestCase
         $this->assertSame('red', $conflicts[0]->severity);
     }
 
-    public function test_dosen_berhalangan_pada_slot_tercakup_merah_dan_di_luar_rentang_aman(): void
+    public function test_dosen_berhalangan_pada_slot_tercakup_dan_di_luar_rentang_aman(): void
     {
         $unavailable = new ExaminerUnavailability(['user_id' => 10, 'slot_from' => 2, 'slot_to' => 3]);
 
-        $inside = $this->detect([$this->entry('sintesys', 1, 3, '1', ['examiner1_id' => 10])], [$unavailable], false);
+        $inside = $this->detect([$this->entry('plan', 1, 3, '1', ['examiner1_id' => 10])], [$unavailable], false);
         $outside = $this->detect([$this->entry('plan', 1, 4, '1', ['examiner1_id' => 10])], [$unavailable]);
 
         $this->assertSame(['unavailable'], $this->kinds($inside));
         $this->assertSame('red', $inside[0]->severity);
         $this->assertSame(10, $inside[0]->userId);
-        $this->assertSame(['sintesys:1'], $inside[0]->entryKeys);
+        $this->assertSame(['plan:1'], $inside[0]->entryKeys);
         $this->assertSame([], $outside);
+    }
+
+    public function test_sintesys_berhalangan_mengikuti_kesegaran(): void
+    {
+        $unavailable = new ExaminerUnavailability(['user_id' => 10, 'slot_from' => 2, 'slot_to' => 3]);
+        $entry = $this->entry('sintesys', 1, 3, '1', ['examiner1_id' => 10]);
+
+        $stale = $this->detect([$entry], [$unavailable], false);
+        $fresh = $this->detect([$entry], [$unavailable], true);
+
+        $this->assertSame(['unavailable'], $this->kinds($stale));
+        $this->assertSame('yellow', $stale[0]->severity);
+        $this->assertSame(['sintesys:1'], $stale[0]->entryKeys);
+        $this->assertSame('red', $fresh[0]->severity);
     }
 
     public function test_berhalangan_sehari_penuh_mencakup_semua_slot(): void
@@ -182,11 +196,53 @@ class ExamScheduleConflictDetectorTest extends TestCase
         $this->assertSame(['dosen'], $this->kinds($conflicts));
     }
 
-    public function test_slot_null_jam_berbeda_tidak_bentrok(): void
+    public function test_jam_berbeda_yang_beririsan_bentrok(): void
     {
         $conflicts = $this->detect([
             $this->entry('sintesys', 1, null, '1', ['examiner1_id' => 10], time: '12:20', offGrid: true),
-            $this->entry('sintesys', 2, null, '1', ['examiner1_id' => 10], time: '12:30', offGrid: true),
+            $this->entry('sintesys', 2, null, '2', ['examiner1_id' => 10], time: '12:30', offGrid: true),
+        ]);
+
+        $this->assertSame(['dosen'], $this->kinds($conflicts));
+    }
+
+    public function test_jam_luar_slot_beririsan_dengan_rencana_slot_6(): void
+    {
+        $conflicts = $this->detect([
+            $this->entry('sintesys', 1, null, '1', ['examiner1_id' => 10], time: '12:20', offGrid: true),
+            $this->entry('plan', 2, 6, '2', ['guide1_id' => 10]),
+        ]);
+
+        $this->assertSame(['dosen'], $this->kinds($conflicts));
+    }
+
+    public function test_slot_bersebelahan_tidak_bentrok(): void
+    {
+        $conflicts = $this->detect([
+            $this->entry('plan', 1, 2, '1', ['examiner1_id' => 10]),
+            $this->entry('plan', 2, 3, '1', ['examiner1_id' => 10]),
+            $this->entry('sintesys', 3, 2, '3', ['examiner1_id' => 11], time: '08:05'),
+            $this->entry('sintesys', 4, null, '3', ['examiner1_id' => 11], time: '09:10'),
+        ]);
+
+        $this->assertSame([], $conflicts);
+    }
+
+    public function test_jam_tak_persis_dalam_slot_2_beririsan_dengan_rencana_slot_3(): void
+    {
+        $conflicts = $this->detect([
+            $this->entry('sintesys', 1, 2, '1', ['examiner1_id' => 10], time: '08:30', offGrid: true),
+            $this->entry('plan', 2, 3, '2', ['examiner2_id' => 10]),
+        ]);
+
+        $this->assertSame(['dosen'], $this->kinds($conflicts));
+    }
+
+    public function test_entri_tanpa_slot_dan_jam_tidak_dibandingkan(): void
+    {
+        $conflicts = $this->detect([
+            $this->entry('sintesys', 1, null, '1', ['examiner1_id' => 10]),
+            $this->entry('sintesys', 2, null, '1', ['examiner1_id' => 10]),
         ]);
 
         $this->assertSame([], $conflicts);

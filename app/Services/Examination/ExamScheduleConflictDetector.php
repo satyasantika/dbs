@@ -3,6 +3,7 @@
 namespace App\Services\Examination;
 
 use App\Models\ExaminerUnavailability;
+use App\Support\ExamSlots;
 use App\Support\Schedule\ScheduleConflict;
 use App\Support\Schedule\ScheduleEntry;
 
@@ -11,6 +12,11 @@ use App\Support\Schedule\ScheduleEntry;
  */
 class ExamScheduleConflictDetector
 {
+    private const EXAM_MINUTES = 60;
+
+    /** @var array<int, array{start: string, end: string, label: string}> */
+    private array $slots = [];
+
     private const ROLE_LABELS = [
         'examiner1_id' => 'penguji 1',
         'examiner2_id' => 'penguji 2',
@@ -27,6 +33,7 @@ class ExamScheduleConflictDetector
      */
     public function detect(array $entries, array $unavailabilities, bool $sintesysFresh, array $dosenNames = []): array
     {
+        $this->slots = ExamSlots::all();
         $entries = array_values(array_filter($entries, fn (ScheduleEntry $e) => ! $e->movedInSintesys));
         $conflicts = [];
 
@@ -42,7 +49,7 @@ class ExamScheduleConflictDetector
         }
 
         foreach ($entries as $entry) {
-            array_push($conflicts, ...$this->unavailable($entry, $unavailabilities, $dosenNames));
+            array_push($conflicts, ...$this->unavailable($entry, $unavailabilities, $sintesysFresh, $dosenNames));
         }
 
         return $conflicts;
@@ -83,7 +90,7 @@ class ExamScheduleConflictDetector
      */
     private function pair(ScheduleEntry $a, ScheduleEntry $b, bool $sintesysFresh, array $dosenNames): array
     {
-        if (! $this->sameSlot($a, $b)) {
+        if (! $this->overlaps($a, $b)) {
             return [];
         }
 
@@ -123,9 +130,11 @@ class ExamScheduleConflictDetector
      * @param  array<int, ExaminerUnavailability>  $unavailabilities
      * @return array<int, ScheduleConflict>
      */
-    private function unavailable(ScheduleEntry $entry, array $unavailabilities, array $dosenNames): array
+    private function unavailable(ScheduleEntry $entry, array $unavailabilities, bool $sintesysFresh, array $dosenNames): array
     {
         $ids = $entry->dosenIds();
+        $severity = $entry->source === 'sintesys' && ! $sintesysFresh ? 'yellow' : 'red';
+        $suffix = $severity === 'yellow' ? ' (data Sintesys belum segar)' : '';
         $conflicts = [];
         $reported = [];
 
@@ -139,10 +148,10 @@ class ExamScheduleConflictDetector
             $reported[$userId] = true;
             $conflicts[] = new ScheduleConflict(
                 kind: 'unavailable',
-                severity: 'red',
+                severity: $severity,
                 entryKeys: [$entry->key],
                 userId: $userId,
-                message: sprintf('%s menandai tidak menguji pada waktu ujian %s.', $this->name($userId, $dosenNames), $entry->student),
+                message: sprintf('%s menandai tidak menguji pada waktu ujian %s.%s', $this->name($userId, $dosenNames), $entry->student, $suffix),
             );
         }
 
@@ -161,13 +170,49 @@ class ExamScheduleConflictDetector
         return $unavailability->covers($slot);
     }
 
-    private function sameSlot(ScheduleEntry $a, ScheduleEntry $b): bool
+    /**
+     * Irisan waktu sebenarnya: [mulai, mulai + 60 menit) dari jam ujian,
+     * atau rentang slot bila jam tidak diketahui.
+     */
+    private function overlaps(ScheduleEntry $a, ScheduleEntry $b): bool
     {
-        if ($a->slot !== null || $b->slot !== null) {
-            return $a->slot === $b->slot;
+        $wa = $this->window($a);
+        $wb = $this->window($b);
+
+        if ($wa === null || $wb === null) {
+            return false;
         }
 
-        return $a->time !== null && $a->time === $b->time;
+        return $wa[0] < $wb[1] && $wb[0] < $wa[1];
+    }
+
+    /**
+     * @return array{0: int, 1: int}|null menit sejak tengah malam
+     */
+    private function window(ScheduleEntry $entry): ?array
+    {
+        $start = $this->minutes($entry->time);
+
+        if ($start !== null) {
+            return [$start, $start + self::EXAM_MINUTES];
+        }
+
+        $slot = $entry->slot !== null ? ($this->slots[$entry->slot] ?? null) : null;
+
+        if ($slot === null) {
+            return null;
+        }
+
+        return [$this->minutes($slot['start']), $this->minutes($slot['end'])];
+    }
+
+    private function minutes(?string $time): ?int
+    {
+        if ($time === null || ! preg_match('/^(\d{1,2}):(\d{2})/', trim($time), $m)) {
+            return null;
+        }
+
+        return ((int) $m[1]) * 60 + (int) $m[2];
     }
 
     private function normalizeRoom(?string $room): ?string
