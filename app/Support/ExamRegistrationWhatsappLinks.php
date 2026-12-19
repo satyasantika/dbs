@@ -131,7 +131,7 @@ class ExamRegistrationWhatsappLinks
         return $data->date->locale('id')->isoFormat('dddd, D MMMM YYYY');
     }
 
-    protected static function defaultScheduleLink(): string
+    public static function defaultScheduleLink(): string
     {
         return config('app.exam_schedule_link_default', 'https://supportfkip.unsil.ac.id/dbsmatematika');
     }

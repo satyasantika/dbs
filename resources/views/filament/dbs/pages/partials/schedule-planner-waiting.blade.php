@@ -12,6 +12,14 @@
                         <div class="sp-muted">{{ $item['nim'] }} · {{ $item['type'] }}</div>
                         @if ($item['plan'])
                             <div class="sp-entry-note"><span class="sp-tag sp-tag-plan">{{ $item['plan'] }}</span></div>
+                            <div class="sp-entry-note sp-waiting-links">
+                                @if ($item['inviteUrl'])
+                                    <x-filament::link :href="$item['inviteUrl']" target="_blank" rel="noopener" size="xs" icon="heroicon-m-chat-bubble-oval-left" aria-label="Undangan WhatsApp untuk {{ $item['student'] }}">Undangan</x-filament::link>
+                                    <x-filament::link :href="$item['ralatUrl']" target="_blank" rel="noopener" size="xs" color="warning" icon="heroicon-m-arrow-path-rounded-square" aria-label="Ralat WhatsApp untuk {{ $item['student'] }}">Ralat</x-filament::link>
+                                @else
+                                    <span class="sp-muted">Tanpa nomor WhatsApp; undangan dan ralat tidak tersedia.</span>
+                                @endif
+                            </div>
                         @endif
                     </div>
                     <x-filament::button

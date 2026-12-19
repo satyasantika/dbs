@@ -389,6 +389,70 @@ class SchedulePlannerPageTest extends TestCase
             ->assertSet('exportText', '');
     }
 
+    public function test_rencana_di_daftar_punya_tautan_undangan_dan_ralat(): void
+    {
+        $withPhone = $this->application([
+            'user_id' => User::factory()->create(['phone' => '0812-3456-7890'])->id,
+            'plan_date' => self::DATE, 'plan_slot' => 1, 'plan_room' => '1',
+        ]);
+        $noPhone = $this->application([
+            'user_id' => User::factory()->create(['phone' => null])->id,
+            'plan_date' => self::DATE, 'plan_slot' => 2, 'plan_room' => '2',
+        ]);
+        $unplanned = $this->application();
+
+        $data = \App\Support\ExamWhatsappMessageData::fromPlan($withPhone->fresh());
+        $links = \App\Support\ExamRegistrationWhatsappLinks::class;
+
+        Livewire::actingAs($this->dbs)->test(SchedulePlanner::class)
+            ->set('date', self::DATE)
+            ->assertViewHas('waiting', function (array $waiting) use ($withPhone, $noPhone, $unplanned, $data, $links) {
+                $byId = collect($waiting)->keyBy('id');
+
+                return $byId[$withPhone->id]['inviteUrl'] === $links::inviteUrlFor($data)
+                    && $byId[$withPhone->id]['ralatUrl'] === $links::ralatUrlFor($data)
+                    && str_starts_with((string) $byId[$withPhone->id]['inviteUrl'], 'https://api.whatsapp.com/send/?phone=6281234567890&text=')
+                    && $byId[$noPhone->id]['inviteUrl'] === null
+                    && $byId[$noPhone->id]['ralatUrl'] === null
+                    && $byId[$unplanned->id]['inviteUrl'] === null;
+            })
+            ->assertSeeHtml('aria-label="Undangan WhatsApp untuk '.e($withPhone->student->name).'"')
+            ->assertSeeHtml('aria-label="Ralat WhatsApp untuk '.e($withPhone->student->name).'"')
+            ->assertSee('Tanpa nomor WhatsApp');
+    }
+
+    public function test_salin_pesan_grup_dosen_menampilkan_rekap_di_modal(): void
+    {
+        $dosen = User::factory()->create(['initial' => 'SAT', 'name' => 'Dr. Satya Santika, M.Pd.'])->assignRole('dosen');
+        $this->application(['plan_date' => self::DATE, 'plan_slot' => 1, 'plan_room' => '3', 'plan_examiner1_id' => $dosen->id]);
+        $expected = app(\App\Services\Examination\LecturerExamAnnouncement::class)->text(self::DATE);
+
+        Livewire::actingAs($this->dbs)->test(SchedulePlanner::class)
+            ->set('date', self::DATE)
+            ->assertSee('Salin pesan grup dosen')
+            ->call('openLecturerAnnouncement')
+            ->assertSet('exportText', $expected)
+            ->assertSee('Pesan grup dosen')
+            ->assertSee('@Satya Santika')
+            ->call('closeExport')
+            ->assertSet('exportText', '')
+            ->call('openExport')
+            ->assertSee('Salin untuk Sintesys');
+    }
+
+    public function test_dosen_tidak_dapat_memanggil_pesan_grup_dosen(): void
+    {
+        $dosen = User::factory()->create()->assignRole('dosen');
+        $this->application(['plan_date' => self::DATE, 'plan_slot' => 1]);
+
+        $page = Livewire::actingAs($this->dbs)->test(SchedulePlanner::class);
+        $this->actingAs($dosen);
+
+        $page->call('openLecturerAnnouncement')
+            ->assertForbidden()
+            ->assertSet('exportText', '');
+    }
+
     private function application(array $attrs = []): ExamApplication
     {
         return ExamApplication::create(array_merge([

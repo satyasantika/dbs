@@ -56,5 +56,6 @@
     .sp-waiting { max-height: 28rem; overflow-y: auto; display: flex; flex-direction: column; gap: .25rem; }
     .sp-waiting-item { display: flex; justify-content: space-between; gap: .5rem; padding: .375rem .5rem; border-radius: .375rem; border: 1px solid #e5e7eb; font-size: .8125rem; }
     .sp-waiting-item[data-selected="1"] { border-color: #2563eb; background: #eff6ff; }
+    .sp-waiting-links { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .125rem; }
     .sp-muted { color: #6b7280; font-size: .8125rem; }
 </style>

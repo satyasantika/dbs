@@ -25,6 +25,9 @@
         <x-filament::button color="gray" icon="heroicon-m-clipboard-document" wire:click="openExport">
             Salin untuk Sintesys
         </x-filament::button>
+        <x-filament::button color="gray" icon="heroicon-m-chat-bubble-left-right" wire:click="openLecturerAnnouncement">
+            Salin pesan grup dosen
+        </x-filament::button>
     </div>
 </div>
 

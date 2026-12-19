@@ -7,9 +7,12 @@ use App\Models\User;
 use App\Services\Examination\ExamPlanExport;
 use App\Services\Examination\ExamPlanService;
 use App\Services\Examination\ExamScheduleBoardBuilder;
+use App\Services\Examination\LecturerExamAnnouncement;
 use App\Services\Examination\SintesysScheduleRefresher;
 use App\Services\Sintesys\SintesysException;
+use App\Support\ExamRegistrationWhatsappLinks;
 use App\Support\ExamSlots;
+use App\Support\ExamWhatsappMessageData;
 use App\Support\Schedule\ScheduleConflict;
 use App\Support\Schedule\ScheduleEntry;
 use Carbon\Carbon;
@@ -69,8 +72,10 @@ class SchedulePlanner extends Page
     /** Simpan terakhir tertahan karena bentrok merah; tombol "Simpan meski bentrok" tampil. */
     public bool $awaitingConfirmation = false;
 
-    /** Teks ekspor untuk Sintesys; tidak kosong berarti modal salin terbuka. */
+    /** Teks di modal salin (ekspor Sintesys atau pesan grup dosen); tidak kosong berarti modal terbuka. */
     public string $exportText = '';
+
+    public string $exportHeading = '';
 
     /** @var array<string, mixed>|null papan tanggal ini, dibangun sekali per permintaan */
     private ?array $board = null;
@@ -348,12 +353,22 @@ class SchedulePlanner extends Page
     {
         abort_unless(static::canAccess(), 403);
 
+        $this->exportHeading = 'Salin untuk Sintesys';
         $this->exportText = app(ExamPlanExport::class)->text($this->date);
+    }
+
+    public function openLecturerAnnouncement(): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $this->exportHeading = 'Pesan grup dosen';
+        $this->exportText = app(LecturerExamAnnouncement::class)->text($this->date);
     }
 
     public function closeExport(): void
     {
         $this->exportText = '';
+        $this->exportHeading = '';
     }
 
     // ---- Data untuk view ----------------------------------------------------
@@ -501,7 +516,9 @@ class SchedulePlanner extends Page
 
         return $this->waitingApplications()->map(function (ExamApplication $app) use ($selected) {
             $plan = null;
+            $message = null;
             if ($app->plan_date !== null) {
+                $message = ExamWhatsappMessageData::fromPlan($app);
                 $plan = sprintf(
                     'Rencana %s, %s, %s',
                     Carbon::parse($app->plan_date)->translatedFormat('j M Y'),
@@ -516,6 +533,8 @@ class SchedulePlanner extends Page
                 'nim' => (string) ($app->student?->username ?? ''),
                 'type' => (string) ($app->examType?->name ?? ''),
                 'plan' => $plan,
+                'inviteUrl' => $message ? ExamRegistrationWhatsappLinks::inviteUrlFor($message) : null,
+                'ralatUrl' => $message ? ExamRegistrationWhatsappLinks::ralatUrlFor($message) : null,
                 'planOnDate' => $app->plan_date === $this->date,
                 'selected' => $app->id === $selected,
             ];
