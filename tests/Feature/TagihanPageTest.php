@@ -19,7 +19,6 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 use Tests\Support\FakeDriveUploader;
 use Tests\TestCase;
@@ -194,11 +193,7 @@ class TagihanPageTest extends TestCase
         Livewire::test(Tagihan::class)
             ->assertSee('Surat terbit')
             ->assertSee('001/Sim.Index/2026')
-            ->assertDontSee('/surat/tok-letter-1');
-
-        Route::get('/surat/{token}', fn () => 'x')->name('public.letter');
-
-        Livewire::test(Tagihan::class)->assertSee('/surat/tok-letter-1', false);
+            ->assertSee('/surat/tok-letter-1', false);
     }
 
     public function test_publication_happy_path(): void

@@ -22,6 +22,11 @@ Route::get('/', fn () => redirect(App\Filament\Informasi\Pages\Beranda::getUrl()
 Route::get('/report/revision-table/{examregistration}', [App\Http\Controllers\ReportController::class, 'createRevisionTablePDF'])->name('report.revision-table');
 Route::get('/report/revision-sign/{examregistration}', [App\Http\Controllers\ReportController::class, 'createRevisionSignPDF'])->name('report.revision-sign');
 
+Route::middleware('throttle:120,1')->group(function () {
+    Route::get('/surat/{token}', [App\Http\Controllers\PublicThesisController::class, 'letter'])->where('token', '[A-Za-z0-9]{40,64}')->name('public.letter');
+    Route::get('/revisi/{token}', [App\Http\Controllers\PublicThesisController::class, 'revision'])->where('token', '[A-Za-z0-9]{40,64}')->name('public.revision');
+});
+
 Route::middleware('auth')->group(function () {
     Route::get('/report/examination/{examregistration}', [App\Http\Controllers\ReportController::class, 'createExamByChiefPDF'])->name('report.exam-chief');
     Route::get('/report/examination/thesis/{examregistration}/result', [App\Http\Controllers\ReportController::class, 'createThesisExamByChiefPDF'])->name('report.thesis-exam-chief');

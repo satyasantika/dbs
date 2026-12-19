@@ -19,6 +19,15 @@ return [
         5 => 30,
     ],
 
+    // Baris kop surat publik. Redaksi perlu dicocokkan dengan templat Word resmi.
+    'letterhead' => [
+        'KEMENTERIAN PENDIDIKAN TINGGI, SAINS, DAN TEKNOLOGI',
+        'UNIVERSITAS SILIWANGI',
+        'FAKULTAS KEGURUAN DAN ILMU PENDIDIKAN',
+        'PROGRAM STUDI PENDIDIKAN MATEMATIKA',
+        'Jl. Siliwangi No. 24 Tasikmalaya 46115',
+    ],
+
     'letters' => [
         'codes' => [
             'similarity' => 'Sim.Index/DBS/P.Mat/FKIP/UN.58',
