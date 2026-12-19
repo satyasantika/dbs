@@ -108,6 +108,30 @@ class SintesysExamRegistrationSyncTest extends TestCase
         $this->assertSame('duplikat', $previewAgain['rows'][0]['status']);
     }
 
+    public function test_persist_mencatat_kesegaran_tanggal_dalam_rentang(): void
+    {
+        Http::fake(['*' => Http::response(['data' => []], 200)]);
+
+        app(SintesysExamRegistrationImporter::class)->persist('2025-10-01', '2025-10-03');
+
+        $this->assertSame(3, \App\Models\SintesysSyncDate::count());
+        $this->assertTrue(app(\App\Services\Examination\SintesysSyncRecorder::class)->isFresh('2025-10-02'));
+    }
+
+    public function test_persist_tidak_mencatat_kesegaran_bila_fetch_gagal(): void
+    {
+        Http::fake(['*' => Http::response('error', 500)]);
+
+        try {
+            app(SintesysExamRegistrationImporter::class)->persist('2025-10-01', '2025-10-03');
+            $this->fail('SintesysException diharapkan');
+        } catch (SintesysException) {
+            // diharapkan
+        }
+
+        $this->assertSame(0, \App\Models\SintesysSyncDate::count());
+    }
+
     public function test_persist_membuat_mahasiswa_baru_dan_mengisi_nilai(): void
     {
         Http::fake([

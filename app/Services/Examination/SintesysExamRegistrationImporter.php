@@ -81,6 +81,8 @@ class SintesysExamRegistrationImporter
     {
         $preview = $this->preview($tanggalMulai, $tanggalSelesai, $jenisUjianId);
 
+        app(SintesysSyncRecorder::class)->record($tanggalMulai, $tanggalSelesai);
+
         $created = 0;
         $updated = 0;
         $skipped = 0;
