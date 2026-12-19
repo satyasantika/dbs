@@ -139,7 +139,7 @@ class ExamScheduleBoardBuilder
      * @param  array<int, ExaminerUnavailability>  $unavailabilities
      * @return array<int, string>
      */
-    private function dosenNames(array $entries, array $unavailabilities): array
+    public function dosenNames(array $entries, array $unavailabilities): array
     {
         $ids = array_map(fn (ExaminerUnavailability $u) => (int) $u->user_id, $unavailabilities);
         foreach ($entries as $entry) {
