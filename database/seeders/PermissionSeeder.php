@@ -224,6 +224,8 @@ class PermissionSeeder extends Seeder
         Permission::create(['name' => 'join exam']);
         Permission::create(['name' => 'create exam registration'])->assignRole('mahasiswa');
         Permission::create(['name' => 'force edit score'])->assignRole('admin');
+        Permission::create(['name' => 'access exam/schedule-planner'])->assignRole(['admin', 'dbs']);
+        Permission::create(['name' => 'manage exam unavailability'])->assignRole('dosen');
 
         Permission::firstOrCreate(['name' => 'active'])->syncRoles(['admin', 'dbs', 'dosen', 'mahasiswa', 'kajur', 'manajer nuir', 'validator nuir']);
 

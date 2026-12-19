@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -34,5 +35,13 @@ class ExamApplication extends Model
     public function isScheduled(): bool
     {
         return $this->exam_registration_id !== null;
+    }
+
+    /**
+     * Rencana jadwal yang belum menjadi ujian nyata.
+     */
+    public function scopeWithActivePlan(Builder $query): Builder
+    {
+        return $query->whereNotNull('plan_date')->whereNull('exam_registration_id');
     }
 }
