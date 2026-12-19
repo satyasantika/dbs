@@ -17,6 +17,8 @@ class RolePanelDirectory
         'manajer nuir' => ['panel' => 'nuir-manajer', 'label' => 'Portal Manajer NUIR'],
         'validator nuir' => ['panel' => 'nuir-validator', 'label' => 'Portal Validator NUIR'],
         'dbs' => ['panel' => 'dbs', 'label' => 'Portal DBS'],
+        'ketua dbs' => ['panel' => 'pemeriksaan', 'label' => 'Portal Pemeriksaan DBS'],
+        'anggota dbs' => ['panel' => 'pemeriksaan', 'label' => 'Portal Pemeriksaan DBS'],
     ];
 
     /**
@@ -34,6 +36,10 @@ class RolePanelDirectory
             // Panel::getUrl() resolves to the first navigation item, which can
             // be a resource list rather than the dashboard — use the panel's
             // own base path instead, matching Filament's own root fallback.
+            if (in_array($entry['panel'], array_column($options, 'panel'), true)) {
+                continue;
+            }
+
             $options[] = [
                 'panel' => $entry['panel'],
                 'label' => $entry['label'],

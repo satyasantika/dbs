@@ -4,8 +4,8 @@ return [
     // Angkatan paling awal yang ditagih pemeriksaan similaritas dan publikasi.
     'start_year' => 2020,
 
-    // Batas ukuran satu berkas unggahan (KB).
-    'max_file_kb' => 20480,
+    // Batas ukuran satu berkas unggahan (KB); jangan melebihi batas unggah sementara Livewire (12288 KB).
+    'max_file_kb' => 10240,
 
     // Lewat berapa hari sejak diajukan, pemeriksaan dianggap terlambat.
     'overdue_days' => 3,
